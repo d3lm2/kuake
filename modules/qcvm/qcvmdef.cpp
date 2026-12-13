@@ -126,6 +126,7 @@ export struct QCVM;
 // Builtin function pointer - `void foo(QCVM*, void* userData)`
 export using QCVMBuiltinCallbackType = ResultCodesEnum ( * )( QCVM*, void* );
 
+// NOTE: What the fuck is state callback?
 export using QCVMStateCallbackType = ResultCodesEnum ( * )( QCVM*, float, int32_t, void* );
 
 export struct QCVMBuiltinSct {
