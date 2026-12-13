@@ -1,4 +1,6 @@
-// Portions of this code is related to erysdren QCVM library (https://github.com/erysdren/QCVM).
+// Portions of this code is belongs to erysdren QCVM library (https://github.com/erysdren/QCVM).
+// Distributed under MIT license.
+
 module;
 
 #include <array>

@@ -1,4 +1,5 @@
-// Portions of this code is related to erysdren QCVM library (https://github.com/erysdren/QCVM).
+// Portions of this code is belongs to erysdren QCVM library (https://github.com/erysdren/QCVM).
+// Distributed under MIT license.
 
 module;
 
@@ -8,6 +9,10 @@ module;
 export module qcvm : qcvmdef;
 
 namespace tire {
+
+//
+// Definition of quakec virtual machine structs related to `pr_comp.h`
+//
 
 export enum class ResultCodesEnum : int32_t {
     QCVM_OK,
@@ -33,6 +38,7 @@ export enum class ResultCodesEnum : int32_t {
     QCVM_NUM_RESULT_CODES
 };
 
+// etype_t
 export enum class VariableTypesEnum : int32_t {
     QCVM_TYPE_VOID,
     QCVM_TYPE_STRING,
@@ -44,6 +50,7 @@ export enum class VariableTypesEnum : int32_t {
     QCVM_TYPE_POINTER
 };
 
+// opcode_t
 enum class OpcodeEnum : uint16_t {
     OPCODE_DONE,
     OPCODE_MUL_F,
