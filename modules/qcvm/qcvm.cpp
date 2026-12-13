@@ -150,6 +150,9 @@ public:
             _globals[i]._ui = little32( _globals[i]._ui );
         }
 
+        // NOTE: Smells like dirty hack... what if union member is not float? 
+        _globalsTyped = reinterpret_cast<globalvars_t*>( &_globals->_f );
+
         _stackDepth = 0;
         _localStackUsed = 0;
 
@@ -918,6 +921,7 @@ public:
 
     size_t _numGlobals{};
     QCVMGlobal* _globals{};
+    globalvars_t* _globalsTyped{};
 
     std::array<QCVMStackSct, d_qcvmStackDepth> _stack{};
     int32_t _stackDepth{};
