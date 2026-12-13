@@ -49,6 +49,8 @@ struct edict_s {
     entvars_t v;    /* C exported fields from progs */
 
     /* other fields from progs come immediately after */
-} edict_t;
+};
+
+using edict_t = edict_s;
 
 }  // namespace tire

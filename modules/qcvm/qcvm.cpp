@@ -9,6 +9,8 @@ module;
 #include <cstdint>
 #include <cstring>
 
+#include "progdefs.h"
+
 export module qcvm : qcvm;
 
 import : qcvmdef;
@@ -924,6 +926,14 @@ public:
     char* _tempstringsPtr{};
 
     std::array<QCVMEval*, 3> _eval{};
+
+    // NOTE:
+    // qcvm_s {
+    // ...
+    // float			*globals;	/* same as pr_global_struct */
+    // ...
+    // }
+    globalvars_t* _globalvars{};
 };
 
 }  // namespace tire
