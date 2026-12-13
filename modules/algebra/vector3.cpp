@@ -327,8 +327,7 @@ export using vector3i16 = vector3<int16_t>;
 // Free functions.
 
 // Converts Quake pitch, yaw, and roll angles in degrees to forward, right, and up basis vectors.
-export template <std::floating_point T>
-[[nodiscard]] auto angleVectors( const vector3<T>& angles ) -> std::tuple<vector3<T>, vector3<T>, vector3<T>> {
+export auto angleVectors( const vector3f& angles ) -> std::tuple<vector3f, vector3f, vector3f> {
     using std::cos;
     using std::sin;
 
@@ -343,9 +342,9 @@ export template <std::floating_point T>
     const auto sr = sin( roll );
     const auto cr = cos( roll );
 
-    const auto forward = vector3<T>{ cp * cy, cp * sy, -sp };
-    const auto right = vector3<T>{ -sr * sp * cy + cr * sy, -sr * sp * sy - cr * cy, -sr * cp };
-    const auto up = vector3<T>{ cr * sp * cy + sr * sy, cr * sp * sy - sr * cy, cr * cp };
+    const auto forward = vector3f{ cp * cy, cp * sy, -sp };
+    const auto right = vector3f{ -sr * sp * cy + cr * sy, -sr * sp * sy - cr * cy, -sr * cp };
+    const auto up = vector3f{ cr * sp * cy + sr * sy, cr * sp * sy - sr * cy, cr * cp };
 
     return std::make_tuple( forward, right, up );
 }

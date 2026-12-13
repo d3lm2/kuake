@@ -727,7 +727,7 @@ public:
         }
 
         if ( x ) {
-            *x = _globals[d_ofsParm0 + ( i * 3 )]._f;
+            *x = _globals[d_ofsParm0 + ( i * 3 ) + 0]._f;
         }
 
         if ( y ) {
@@ -944,7 +944,8 @@ public:
     // float			*globals;	/* same as pr_global_struct */
     // ...
     // }
-    globalvars_t* _globalvars{};
+    // globalvars_t
+    float* _globalvars{};
 };
 
 }  // namespace tire
