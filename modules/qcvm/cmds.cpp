@@ -14,18 +14,10 @@ import : progs;
 
 namespace tire {
 
-auto G_VECTOR( QCVM* vm, int32_t parm, float* x, float* y, float* z ) -> void {
-    if ( x ) {
-        *x = vm->_globals[parm + 0]._f;
-    }
+using namespace algebra;
 
-    if ( y ) {
-        *y = vm->_globals[parm + 1]._f;
-    }
-
-    if ( z ) {
-        *z = vm->_globals[parm + 2]._f;
-    }
+auto G_VECTOR( QCVM* vm, int32_t parm ) -> std::tuple<float&, float&, float&> {
+    return { vm->_globals[parm + 0]._f, vm->_globals[parm + 1]._f, vm->_globals[parm + 2]._f };
 }
 
 auto G_FLOAT( QCVM* vm, int32_t parm ) -> float& {
@@ -37,7 +29,8 @@ auto G_INT( QCVM* vm, int32_t parm ) -> int32_t& {
 }
 
 auto G_EDICT( QCVM* vm, int32_t parm ) -> edict_t* {
-    return reinterpret_cast<edict_t*>( reinterpret_cast<uint8_t*>( vm->_entities ) + vm->_globals[parm]._i );
+    const auto ep = reinterpret_cast<uint8_t*>( vm->_entities );
+    return reinterpret_cast<edict_t*>( ep + vm->_globals[parm]._i );
 }
 
 auto G_EDICTNUM( QCVM* vm, int32_t parm ) -> int32_t {
@@ -71,17 +64,16 @@ makevectors(vector)
 ==============
 */
 auto PF_makevectors( QCVM* vm, void* data ) -> void {
-    auto v = algebra::vector3f{};
+    float x{}, y{}, z{};
 
-    G_VECTOR( vm, d_ofsParm0, &v[0], &v[1], &v[2] );
+    std::tie( x, y, z ) = G_VECTOR( vm, d_ofsParm0 );
 
-    auto [forward, right, up] = algebra::angleVectors( v );
+    auto [forward, right, up] = angleVectors( vector3f{ x, y, z } );
 
-    for ( size_t i{}; i < algebra::vector3f::size; ++i ) {
+    for ( size_t i{}; i < vector3f::size; ++i ) {
         vm->_globalsTyped->v_forward[i] = forward[i];
         vm->_globalsTyped->v_right[i] = right[i];
         vm->_globalsTyped->v_up[i] = up[i];
     }
 }
-
 };  // namespace tire
