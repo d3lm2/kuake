@@ -143,6 +143,7 @@ public:
             _globalVars[i]._name = static_cast<int32_t>( little32( static_cast<uint32_t>( _globalVars[i]._name ) ) );
         }
 
+        // Initialize raw globals vars blob.
         _numGlobals = _header._numGlobals;
         _globals = reinterpret_cast<QCVMGlobal*>( reinterpret_cast<uint8_t*>( _progs ) + _header._ofsGlobals );
 
@@ -150,8 +151,8 @@ public:
             _globals[i]._ui = little32( _globals[i]._ui );
         }
 
-        // NOTE: Smells like dirty hack... what if union member is not float? 
-        _globalsTyped = reinterpret_cast<globalvars_t*>( &_globals->_f );
+        // Typed pointer to vm global vars data blob.
+        _globalsTyped = reinterpret_cast<globalvars_t*>( &_globals );
 
         _stackDepth = 0;
         _localStackUsed = 0;
