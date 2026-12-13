@@ -756,6 +756,24 @@ public:
         return ResultCodesEnum::QCVM_OK;
     }
 
+    auto stringFromOffset( int32_t s ) -> const char* {
+        if ( s < 0 ) {
+            s = s * -1;
+
+            if ( s >= static_cast<int32_t>( _lenTempstrings ) ) {
+                return &_tempstrings[0];
+            }
+
+            return &_tempstrings[s];
+        } else {
+            if ( s >= static_cast<int32_t>( _lenStrings ) ) {
+                return &_strings[0];
+            }
+
+            return &_strings[s];
+        }
+    }
+
 private:
     static auto little16( uint16_t n ) -> uint16_t {
         if constexpr ( std::endian::native == std::endian::big ) {
@@ -779,24 +797,6 @@ private:
             return std::bit_cast<float>( n );
         } else {
             return f;
-        }
-    }
-
-    auto stringFromOffset( int32_t s ) -> const char* {
-        if ( s < 0 ) {
-            s = s * -1;
-
-            if ( s >= static_cast<int32_t>( _lenTempstrings ) ) {
-                return &_tempstrings[0];
-            }
-
-            return &_tempstrings[s];
-        } else {
-            if ( s >= static_cast<int32_t>( _lenStrings ) ) {
-                return &_strings[0];
-            }
-
-            return &_strings[s];
         }
     }
 

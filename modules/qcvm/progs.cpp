@@ -25,7 +25,7 @@ union eval_s {
 };
 
 #define MAX_ENT_LEAFS 32
-struct edict_s {
+export struct edict_s {
     bool free; /* don't modify directly, use ED_AddToFreeList/ED_RemoveFromFreeList */
     link_t freechain;
     link_t area; /* linked to a division node or leaf */
@@ -51,6 +51,6 @@ struct edict_s {
     /* other fields from progs come immediately after */
 };
 
-using edict_t = edict_s;
+export using edict_t = edict_s;
 
 }  // namespace tire
