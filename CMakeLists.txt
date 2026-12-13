@@ -80,6 +80,7 @@ kuake_module(io       BASE_DIR modules
 
 kuake_module(qcvm     BASE_DIR modules
                       DEPS log
+                      algebra
                       protocol
 )
 

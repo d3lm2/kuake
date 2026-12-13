@@ -41,6 +41,12 @@ requires Numerical<T> struct vector3 final {
         //
     }
 
+    // From vec_t[3] (aka float[3]) constructor.
+    vector3( const float arr[3] )
+        : _data{ arr[0], arr[1], arr[2] } {
+        //
+    }
+
     vector3( const self& rhs ) = default;
 
     vector3( self&& rhs ) = default;
@@ -319,6 +325,30 @@ export using vector3u8 = vector3<uint8_t>;
 export using vector3i16 = vector3<int16_t>;
 
 // Free functions.
+
+// Converts Quake pitch, yaw, and roll angles in degrees to forward, right, and up basis vectors.
+export template <std::floating_point T>
+[[nodiscard]] auto angleVectors( const vector3<T>& angles ) -> std::tuple<vector3<T>, vector3<T>, vector3<T>> {
+    using std::cos;
+    using std::sin;
+
+    const auto pitch = degToRad( angles[0] );
+    const auto yaw = degToRad( angles[1] );
+    const auto roll = degToRad( angles[2] );
+
+    const auto sp = sin( pitch );
+    const auto cp = cos( pitch );
+    const auto sy = sin( yaw );
+    const auto cy = cos( yaw );
+    const auto sr = sin( roll );
+    const auto cr = cos( roll );
+
+    const auto forward = vector3<T>{ cp * cy, cp * sy, -sp };
+    const auto right = vector3<T>{ -sr * sp * cy + cr * sy, -sr * sp * sy - cr * cy, -sr * cp };
+    const auto up = vector3<T>{ cr * sp * cy + sr * sy, cr * sp * sy - sr * cy, cr * cp };
+
+    return std::make_tuple( forward, right, up );
+}
 
 export template <typename T>
 requires Numerical<T> auto cross( const vector3<T>& v1, const vector3<T>& v2 ) -> vector3<T> {
