@@ -123,7 +123,9 @@ enum class OpcodeEnum : uint16_t {
 
 export struct QCVM;
 
+// Builtin function pointer - `void foo(QCVM*, void* userData)`
 export using QCVMBuiltinCallbackType = ResultCodesEnum ( * )( QCVM*, void* );
+
 export using QCVMStateCallbackType = ResultCodesEnum ( * )( QCVM*, float, int32_t, void* );
 
 export struct QCVMBuiltinSct {
