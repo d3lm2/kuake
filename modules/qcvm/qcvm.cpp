@@ -872,6 +872,12 @@ private:
     }
 
 public:
+    // pr_cmds.c
+    //
+    // BUILT-IN FUNCTIONS
+    //
+
+public:
     size_t _lenProgs{};
     void* _progs{};
 
