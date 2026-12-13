@@ -3,6 +3,7 @@ module;
 #include <cstdint>
 #include <cstddef>
 #include <tuple>
+#include <vector>
 
 export module qcvm : cmds;
 
@@ -57,13 +58,25 @@ auto G_VECTORSET( QCVM* vm, int32_t parm, float x, float y, float z ) -> void {
 
 /*
 ==============
+PF_noop
+
+Noop builtin.
+==============
+*/
+auto PF_noop( QCVM* vm, void* data ) -> ResultCodesEnum {
+    //
+    return ResultCodesEnum::QCVM_OK;
+}
+
+/*
+==============
 PF_makevectors
 
 Writes new values for v_forward, v_up, and v_right based on angles
 makevectors(vector)
 ==============
 */
-auto PF_makevectors( QCVM* vm, void* data ) -> void {
+auto PF_makevectors( QCVM* vm, void* data ) -> ResultCodesEnum {
     float x{}, y{}, z{};
 
     std::tie( x, y, z ) = G_VECTOR( vm, d_ofsParm0 );
@@ -75,5 +88,16 @@ auto PF_makevectors( QCVM* vm, void* data ) -> void {
         vm->_globalsTyped->v_right[i] = right[i];
         vm->_globalsTyped->v_up[i] = up[i];
     }
+
+    return ResultCodesEnum::QCVM_OK;
 }
+
+// QCVM member func - register builtins.
+
+auto QCVM::registerBuiltins() -> size_t {
+    _builtins.push_back( QCVMBuiltinSct{ "makevectors", PF_makevectors, nullptr } );
+
+    return _builtins.size();
+}
+
 };  // namespace tire

@@ -4,6 +4,7 @@
 module;
 
 #include <array>
+#include <vector>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
@@ -18,7 +19,6 @@ import : qcvmdef;
 namespace tire {
 
 constexpr auto d_emptyTempstring = std::array{ '\0' };
-constexpr auto d_numBuiltins = size_t{};
 
 export auto resultString( int32_t r ) -> const char* {
     if ( r < 0 || r >= static_cast<int32_t>( ResultCodesEnum::QCVM_NUM_RESULT_CODES ) ) {
@@ -156,6 +156,9 @@ public:
 
         _stackDepth = 0;
         _localStackUsed = 0;
+
+        // Register QuakeC builtins.
+        _numBuiltins = registerBuiltins();
 
         return ResultCodesEnum::QCVM_OK;
     }
@@ -543,7 +546,7 @@ public:
                     if ( _nextFunction->_firstStatement == 0 ) {
                         const char* builtinName = stringFromOffset( _nextFunction->_ofsName );
 
-                        for ( size_t i{}; i < d_numBuiltins; ++i ) {
+                        for ( size_t i{}; i < _numBuiltins; ++i ) {
                             if ( std::strcmp( builtinName, _builtins[i]._name ) == 0 ) {
                                 _builtins[i]._func( this, _builtins[i]._user );
                                 _nextFunction->_firstStatement = -1 * static_cast<int32_t>( i + 1 );
@@ -554,7 +557,7 @@ public:
                     } else if ( _nextFunction->_firstStatement < 0 ) {
                         const auto builtin = ( -1 * _nextFunction->_firstStatement ) - 1;
 
-                        if ( builtin < 0 || builtin >= static_cast<int32_t>( d_numBuiltins ) ) {
+                        if ( builtin < 0 || builtin >= static_cast<int32_t>( _numBuiltins ) ) {
                             result = ResultCodesEnum::QCVM_BUILTIN_NOT_FOUND;
                         } else {
                             _builtins[builtin]._func( this, _builtins[builtin]._user );
@@ -876,9 +879,9 @@ private:
         return &( reinterpret_cast<uint32_t*>( _entities ) + ( e * _header._numEntityFields ) )[o];
     }
 
-    auto registerBuiltin( char* name, QCVMBuiltinCallbackType func ) {
-        //
-    }
+    // Return registered builins count.
+    [[maybe_unused]]
+    auto registerBuiltins() -> size_t;
 
 public:
     // pr_cmds.c
@@ -898,7 +901,8 @@ public:
     void* _stateCallbackUser{};
 
     // Builtin functions storage.
-    std::array<QCVMBuiltinSct, d_numBuiltins> _builtins{};
+    std::vector<QCVMBuiltinSct> _builtins{};
+    size_t _numBuiltins{};
 
     size_t _lenTempstrings{};
     char* _tempstrings{};
