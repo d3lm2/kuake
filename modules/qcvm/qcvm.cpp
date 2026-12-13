@@ -926,6 +926,14 @@ public:
 
     size_t _numGlobals{};
     QCVMGlobal* _globals{};
+    // Same as _globls but casted to typed struct
+    // for ease fields acces. Same as `pr_global_struct`.
+    // qcvm_s {
+    // ...
+    // float			*globals;	/* same as pr_global_struct */
+    // ...
+    // }
+    // globalvars_t
     globalvars_t* _globalsTyped{};
 
     std::array<QCVMStackSct, d_qcvmStackDepth> _stack{};
@@ -946,15 +954,6 @@ public:
     char* _tempstringsPtr{};
 
     std::array<QCVMEval*, 3> _eval{};
-
-    // NOTE:
-    // qcvm_s {
-    // ...
-    // float			*globals;	/* same as pr_global_struct */
-    // ...
-    // }
-    // globalvars_t
-    float* _globalvars{};
 };
 
 }  // namespace tire
