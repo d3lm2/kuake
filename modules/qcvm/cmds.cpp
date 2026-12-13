@@ -27,15 +27,18 @@ auto G_VECTOR( QCVM* vm, int32_t parm, float* x, float* y, float* z ) -> void {
     }
 }
 
-void PF_makevectors( QCVM* vm, void* data ) {
+auto PF_makevectors( QCVM* vm, void* data ) -> void {
     auto v = algebra::vector3f{};
+
     G_VECTOR( vm, d_ofsParm0, &v[0], &v[1], &v[2] );
 
     auto [forward, right, up] = algebra::angleVectors( v );
 
-    vm->_globalsTyped->v_forward = { forward[0], forward[1], forward[2] };
-    vm->_globalsTyped->v_right = { right[0], right[1], right[2] };
-    vm->_globalsTyped->v_up = { up[0], up[1], up[2] };
+    for ( size_t i{}; i < algebra::vector3f::size; ++i ) {
+        vm->_globalsTyped->v_forward[i] = forward[i];
+        vm->_globalsTyped->v_right[i] = right[i];
+        vm->_globalsTyped->v_up[i] = up[i];
+    }
 }
 
 };  // namespace tire
