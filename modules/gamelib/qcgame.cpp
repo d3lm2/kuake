@@ -684,7 +684,7 @@ private:
 
     auto validEntityNumber( int32_t entityNumber ) const -> bool {
         //
-        return entityNumber >= 0 && static_cast<size_t>( entityNumber ) < _activeEntityCount;
+        return ( entityNumber >= 0 ) && ( static_cast<size_t>( entityNumber ) < _activeEntityCount );
     }
 
     auto validActiveEntity( int32_t entityNumber ) const -> bool {

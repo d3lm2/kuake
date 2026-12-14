@@ -24,10 +24,6 @@ namespace tire {
 
 using namespace algebra;
 
-auto gameFrom( void* data ) -> QCGame* {
-    return static_cast<QCGame*>( data );
-}
-
 auto unsupportedFunction( const char* name ) -> ResultCodesEnum {
     log::error( "qc: unsupported builtin reached: {}", name );
     return ResultCodesEnum::QCVM_UNSUPPORTED_FUNCTION;
@@ -88,7 +84,7 @@ PF_noop
 Noop builtin.
 ==============
 */
-auto PF_noop( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_noop( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     //
     return ResultCodesEnum::QCVM_OK;
 }
@@ -101,7 +97,7 @@ Writes new values for v_forward, v_up, and v_right based on angles
 makevectors(vector)
 ==============
 */
-auto PF_makevectors( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_makevectors( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     float x{}, y{}, z{};
 
     std::tie( x, y, z ) = G_VECTOR( vm, d_ofsParm0 );
@@ -131,12 +127,12 @@ teleported.
 setorigin (entity, origin)
 =================
 */
-auto PF_setorigin( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_setorigin( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     float x{};
     float y{};
     float z{};
     std::tie( x, y, z ) = G_VECTOR( vm, d_ofsParm1 );
-    return gameFrom( data )->setOrigin( G_EDICTNUM( vm, d_ofsParm0 ), vector3f{ x, y, z } );
+    return gm->setOrigin( G_EDICTNUM( vm, d_ofsParm0 ), vector3f{ x, y, z } );
 }
 
 /*
@@ -146,8 +142,8 @@ PF_setmodel
 setmodel(entity, model)
 =================
 */
-auto PF_setmodel( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return gameFrom( data )->setModel( G_EDICTNUM( vm, d_ofsParm0 ), G_INT( vm, d_ofsParm1 ) );
+auto PF_setmodel( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
+    return gm->setModel( G_EDICTNUM( vm, d_ofsParm0 ), G_INT( vm, d_ofsParm1 ) );
 }
 
 /*
@@ -159,7 +155,7 @@ the size box is rotated by the current angle
 setsize (entity, minvector, maxvector)
 =================
 */
-auto PF_setsize( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_setsize( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     float minX{};
     float minY{};
     float minZ{};
@@ -168,7 +164,7 @@ auto PF_setsize( QCVM* vm, void* data ) -> ResultCodesEnum {
     float maxZ{};
     std::tie( minX, minY, minZ ) = G_VECTOR( vm, d_ofsParm1 );
     std::tie( maxX, maxY, maxZ ) = G_VECTOR( vm, d_ofsParm2 );
-    return gameFrom( data )->setSize( G_EDICTNUM( vm, d_ofsParm0 ), vector3f{ minX, minY, minZ },
+    return gm->setSize( G_EDICTNUM( vm, d_ofsParm0 ), vector3f{ minX, minY, minZ },
                                       vector3f{ maxX, maxY, maxZ } );
 }
 
@@ -179,7 +175,7 @@ PF_break
 break()
 =================
 */
-auto PF_break( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_break( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return ResultCodesEnum::QCVM_OK;
 }
 
@@ -192,8 +188,8 @@ Returns a number from 0 < num < 1
 random()
 =================
 */
-auto PF_random( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return vm->returnFloat( gameFrom( data )->randomValue() );
+auto PF_random( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
+    return vm->returnFloat( gm->randomValue() );
 }
 
 /*
@@ -211,7 +207,7 @@ Larger attenuations will drop off.
 
 =================
 */
-auto PF_sound( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_sound( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return ResultCodesEnum::QCVM_OK;
 }
 
@@ -222,7 +218,7 @@ PF_normalize
 vector normalize(vector)
 =================
 */
-auto PF_normalize( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_normalize( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     float x{};
     float y{};
     float z{};
@@ -253,7 +249,7 @@ Dumps self.
 error(value)
 =================
 */
-auto PF_error( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_error( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     const auto message = argumentText( vm, 0 );
     const char* functionName = "unknown";
     if ( vm->_currentFunction != nullptr ) {
@@ -273,7 +269,7 @@ removed, but the level can continue.
 objerror(value)
 =================
 */
-auto PF_objerror( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_objerror( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     const auto message = argumentText( vm, 0 );
     const char* functionName = "unknown";
     if ( vm->_currentFunction != nullptr ) {
@@ -290,7 +286,7 @@ PF_vlen
 scalar vlen(vector)
 =================
 */
-auto PF_vlen( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_vlen( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     float x{};
     float y{};
     float z{};
@@ -312,7 +308,7 @@ PF_vectoyaw
 float vectoyaw(vector)
 =================
 */
-auto PF_vectoyaw( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_vectoyaw( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     float x{};
     float y{};
     float z{};
@@ -343,8 +339,8 @@ PF_Spawn
 entity() spawn
 ==============
 */
-auto PF_Spawn( QCVM* vm, void* data ) -> ResultCodesEnum {
-    const auto entity = gameFrom( data )->spawnEdict();
+auto PF_Spawn( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
+    const auto entity = gm->spawnEdict();
     if ( !entity.has_value() ) {
         return entity.error();
     }
@@ -358,8 +354,8 @@ PF_Remove
 void(entity e) remove
 ==============
 */
-auto PF_Remove( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return gameFrom( data )->removeEdict( G_EDICTNUM( vm, d_ofsParm0 ) );
+auto PF_Remove( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
+    return gm->removeEdict( G_EDICTNUM( vm, d_ofsParm0 ) );
 }
 
 /*
@@ -373,7 +369,7 @@ if the tryents flag is set.
 traceline (vector1, vector2, tryents)
 =================
 */
-auto PF_traceline( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_traceline( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return unsupportedFunction( "traceline" );
 }
 
@@ -392,7 +388,7 @@ it is not returned at all.
 name checkclient ()
 =================
 */
-auto PF_checkclient( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_checkclient( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return unsupportedFunction( "checkclient" );
 }
 
@@ -403,8 +399,8 @@ PF_Find
 entity(entity start, .string fld, string match) find
 ==============
 */
-auto PF_Find( QCVM* vm, void* data ) -> ResultCodesEnum {
-    const auto entity = gameFrom( data )->findEntity( G_EDICTNUM( vm, d_ofsParm0 ), G_INT( vm, d_ofsParm1 ),
+auto PF_Find( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
+    const auto entity = gm->findEntity( G_EDICTNUM( vm, d_ofsParm0 ), G_INT( vm, d_ofsParm1 ),
                                                       G_STRING( vm, d_ofsParm2 ) );
     if ( !entity.has_value() ) {
         return entity.error();
@@ -419,8 +415,8 @@ PF_precache_sound
 void(string s) precache_sound
 ==============
 */
-auto PF_precache_sound( QCVM* vm, void* data ) -> ResultCodesEnum {
-    const auto result = gameFrom( data )->precacheSound( G_STRING( vm, d_ofsParm0 ) );
+auto PF_precache_sound( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
+    const auto result = gm->precacheSound( G_STRING( vm, d_ofsParm0 ) );
     if ( result != ResultCodesEnum::QCVM_OK ) {
         return result;
     }
@@ -435,8 +431,8 @@ PF_precache_model
 void(string s) precache_model
 ==============
 */
-auto PF_precache_model( QCVM* vm, void* data ) -> ResultCodesEnum {
-    const auto result = gameFrom( data )->precacheModel( G_STRING( vm, d_ofsParm0 ) );
+auto PF_precache_model( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
+    const auto result = gm->precacheModel( G_STRING( vm, d_ofsParm0 ) );
     if ( result != ResultCodesEnum::QCVM_OK ) {
         return result;
     }
@@ -453,7 +449,7 @@ Sends text over to the client's execution buffer
 stuffcmd (clientent, value)
 =================
 */
-auto PF_stuffcmd( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_stuffcmd( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return ResultCodesEnum::QCVM_OK;
 }
 
@@ -466,7 +462,7 @@ Returns a chain of entities that have origins within a spherical area
 findradius (origin, radius)
 =================
 */
-auto PF_findradius( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_findradius( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return unsupportedFunction( "findradius" );
 }
 
@@ -479,7 +475,7 @@ broadcast print to everyone on server
 bprint(value)
 =================
 */
-auto PF_bprint( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_bprint( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     log::info( "{}", argumentText( vm, 0 ) );
     return ResultCodesEnum::QCVM_OK;
 }
@@ -493,7 +489,7 @@ single print to a specific client
 sprint(clientent, value)
 =================
 */
-auto PF_sprint( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_sprint( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     if ( G_EDICTNUM( vm, d_ofsParm0 ) != 1 ) {
         log::warning( "qc: sprint target is not the reserved client" );
         return ResultCodesEnum::QCVM_OK;
@@ -507,7 +503,7 @@ auto PF_sprint( QCVM* vm, void* data ) -> ResultCodesEnum {
 PF_dprint
 =========
 */
-auto PF_dprint( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_dprint( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     log::info( "{}", argumentText( vm, 0 ) );
     return ResultCodesEnum::QCVM_OK;
 }
@@ -519,7 +515,7 @@ PF_ftos
 void(string s) ftos
 ==============
 */
-auto PF_ftos( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_ftos( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     const auto value = G_FLOAT( vm, d_ofsParm0 );
 
     if ( value == static_cast<int32_t>( value ) ) {
@@ -538,7 +534,7 @@ PF_vtos
 void(string s) vtos
 ==============
 */
-auto PF_vtos( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_vtos( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     float x{};
     float y{};
     float z{};
@@ -556,7 +552,7 @@ PF_coredump
 void() coredump
 ==============
 */
-auto PF_coredump( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_coredump( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return ResultCodesEnum::QCVM_OK;
 }
 
@@ -567,7 +563,7 @@ PF_traceon
 void() traceon
 ==============
 */
-auto PF_traceon( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_traceon( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return ResultCodesEnum::QCVM_OK;
 }
 
@@ -578,7 +574,7 @@ PF_traceoff
 void() traceoff
 ==============
 */
-auto PF_traceoff( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_traceoff( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return ResultCodesEnum::QCVM_OK;
 }
 
@@ -589,7 +585,7 @@ PF_eprint
 void(entity e) eprint
 ==============
 */
-auto PF_eprint( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_eprint( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return ResultCodesEnum::QCVM_OK;
 }
 
@@ -600,7 +596,7 @@ PF_walkmove
 float(float yaw, float dist) walkmove
 ===============
 */
-auto PF_walkmove( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_walkmove( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return unsupportedFunction( "walkmove" );
 }
 
@@ -611,7 +607,7 @@ PF_droptofloor
 void() droptofloor
 ===============
 */
-auto PF_droptofloor( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_droptofloor( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return unsupportedFunction( "droptofloor" );
 }
 
@@ -622,9 +618,9 @@ PF_lightstyle
 void(float style, string value) lightstyle
 ===============
 */
-auto PF_lightstyle( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_lightstyle( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     const auto style = static_cast<int32_t>( G_FLOAT( vm, d_ofsParm0 ) );
-    return gameFrom( data )->setLightStyle( style, G_STRING( vm, d_ofsParm1 ) );
+    return gm->setLightStyle( style, G_STRING( vm, d_ofsParm1 ) );
 }
 
 /*
@@ -634,7 +630,7 @@ PF_rint
 float(float value) rint
 ==============
 */
-auto PF_rint( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_rint( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     const auto value = G_FLOAT( vm, d_ofsParm0 );
 
     if ( value > 0 ) {
@@ -653,7 +649,7 @@ PF_floor
 float(float value) floor
 ==============
 */
-auto PF_floor( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_floor( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     G_FLOAT( vm, d_ofsReturn ) = std::floor( G_FLOAT( vm, d_ofsParm0 ) );
     return ResultCodesEnum::QCVM_OK;
 }
@@ -665,7 +661,7 @@ PF_ceil
 float(float value) ceil
 ==============
 */
-auto PF_ceil( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_ceil( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     G_FLOAT( vm, d_ofsReturn ) = std::ceil( G_FLOAT( vm, d_ofsParm0 ) );
     return ResultCodesEnum::QCVM_OK;
 }
@@ -675,7 +671,7 @@ auto PF_ceil( QCVM* vm, void* data ) -> ResultCodesEnum {
 PF_checkbottom
 =============
 */
-auto PF_checkbottom( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_checkbottom( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return unsupportedFunction( "checkbottom" );
 }
 
@@ -684,7 +680,7 @@ auto PF_checkbottom( QCVM* vm, void* data ) -> ResultCodesEnum {
 PF_pointcontents
 =============
 */
-auto PF_pointcontents( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_pointcontents( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return unsupportedFunction( "pointcontents" );
 }
 
@@ -695,7 +691,7 @@ PF_fabs
 float(float value) fabs
 ==============
 */
-auto PF_fabs( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_fabs( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     G_FLOAT( vm, d_ofsReturn ) = std::fabs( G_FLOAT( vm, d_ofsParm0 ) );
     return ResultCodesEnum::QCVM_OK;
 }
@@ -708,7 +704,7 @@ Pick a vector for the player to shoot along
 vector aim(entity, missilespeed)
 =============
 */
-auto PF_aim( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_aim( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return unsupportedFunction( "aim" );
 }
 
@@ -719,8 +715,8 @@ PF_cvar
 float cvar (string)
 =================
 */
-auto PF_cvar( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return vm->returnFloat( gameFrom( data )->cvarValue( G_STRING( vm, d_ofsParm0 ) ) );
+auto PF_cvar( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
+    return vm->returnFloat( gm->cvarValue( G_STRING( vm, d_ofsParm0 ) ) );
 }
 
 /*
@@ -732,7 +728,7 @@ Sends text over to the client's execution buffer
 localcmd (string)
 =================
 */
-auto PF_localcmd( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_localcmd( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return unsupportedFunction( "localcmd" );
 }
 
@@ -743,8 +739,8 @@ PF_nextent
 entity nextent(entity)
 =============
 */
-auto PF_nextent( QCVM* vm, void* data ) -> ResultCodesEnum {
-    const auto entity = gameFrom( data )->nextEntity( G_EDICTNUM( vm, d_ofsParm0 ) );
+auto PF_nextent( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
+    const auto entity = gm->nextEntity( G_EDICTNUM( vm, d_ofsParm0 ) );
     return vm->returnEntity( static_cast<uint32_t>( entity ) );
 }
 
@@ -755,7 +751,7 @@ PF_particle
 particle(origin, color, count)
 =================
 */
-auto PF_particle( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_particle( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return ResultCodesEnum::QCVM_OK;
 }
 
@@ -766,7 +762,7 @@ PF_changeyaw
 This was a major timewaster in progs, so it was converted to C
 ==============
 */
-auto PF_changeyaw( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_changeyaw( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     const auto entities = reinterpret_cast<uint8_t*>( vm->_entities );
     const auto self = static_cast<ptrdiff_t>( vm->_globalsTyped->self );
     auto* ent = reinterpret_cast<edict_t*>( entities + self * static_cast<ptrdiff_t>( vm->_entityStride ) );
@@ -812,7 +808,7 @@ PF_vectoangles
 vector vectoangles(vector)
 =================
 */
-auto PF_vectoangles( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_vectoangles( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     float x{};
     float y{};
     float z{};
@@ -856,7 +852,7 @@ PF_WriteByte
 void(float to, float value) WriteByte
 ==============
 */
-auto PF_WriteByte( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_WriteByte( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return ResultCodesEnum::QCVM_OK;
 }
 
@@ -867,7 +863,7 @@ PF_WriteChar
 void(float to, float value) WriteChar
 ==============
 */
-auto PF_WriteChar( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_WriteChar( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return ResultCodesEnum::QCVM_OK;
 }
 
@@ -878,7 +874,7 @@ PF_WriteShort
 void(float to, float value) WriteShort
 ==============
 */
-auto PF_WriteShort( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_WriteShort( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return ResultCodesEnum::QCVM_OK;
 }
 
@@ -889,7 +885,7 @@ PF_WriteLong
 void(float to, float value) WriteLong
 ==============
 */
-auto PF_WriteLong( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_WriteLong( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return ResultCodesEnum::QCVM_OK;
 }
 
@@ -900,7 +896,7 @@ PF_WriteCoord
 void(float to, float value) WriteCoord
 ==============
 */
-auto PF_WriteCoord( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_WriteCoord( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return ResultCodesEnum::QCVM_OK;
 }
 
@@ -911,7 +907,7 @@ PF_WriteAngle
 void(float to, float value) WriteAngle
 ==============
 */
-auto PF_WriteAngle( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_WriteAngle( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return ResultCodesEnum::QCVM_OK;
 }
 
@@ -922,7 +918,7 @@ PF_WriteString
 void(float to, string value) WriteString
 ==============
 */
-auto PF_WriteString( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_WriteString( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return ResultCodesEnum::QCVM_OK;
 }
 
@@ -933,7 +929,7 @@ PF_WriteEntity
 void(float to, entity value) WriteEntity
 ==============
 */
-auto PF_WriteEntity( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_WriteEntity( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return ResultCodesEnum::QCVM_OK;
 }
 
@@ -944,7 +940,7 @@ PF_Sin
 float(float angle) sin
 ==============
 */
-auto PF_Sin( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_Sin( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     G_FLOAT( vm, d_ofsReturn ) = std::sin( G_FLOAT( vm, d_ofsParm0 ) );
     return ResultCodesEnum::QCVM_OK;
 }
@@ -956,7 +952,7 @@ PF_Cos
 float(float angle) cos
 ==============
 */
-auto PF_Cos( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_Cos( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     G_FLOAT( vm, d_ofsReturn ) = std::cos( G_FLOAT( vm, d_ofsParm0 ) );
     return ResultCodesEnum::QCVM_OK;
 }
@@ -968,7 +964,7 @@ PF_Sqrt
 float(float value) sqrt
 ==============
 */
-auto PF_Sqrt( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_Sqrt( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     G_FLOAT( vm, d_ofsReturn ) = std::sqrt( G_FLOAT( vm, d_ofsParm0 ) );
     return ResultCodesEnum::QCVM_OK;
 }
@@ -980,7 +976,7 @@ PF_etos
 string(entity ent) etos
 ==============
 */
-auto PF_etos( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_etos( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     const auto string = std::format( "entity {}", G_EDICTNUM( vm, d_ofsParm0 ) );
     return vm->returnString( string.c_str() );
 }
@@ -992,7 +988,7 @@ SV_MoveToGoal
 void(float step) movetogoal
 ==============
 */
-auto SV_MoveToGoal( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto SV_MoveToGoal( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return unsupportedFunction( "movetogoal" );
 }
 
@@ -1003,7 +999,7 @@ PF_precache_file
 string(string s) precache_file
 ==============
 */
-auto PF_precache_file( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_precache_file( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     G_INT( vm, d_ofsReturn ) = G_INT( vm, d_ofsParm0 );
     return ResultCodesEnum::QCVM_OK;
 }
@@ -1015,7 +1011,7 @@ PF_makestatic
 void(entity e) makestatic
 ==============
 */
-auto PF_makestatic( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_makestatic( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return unsupportedFunction( "makestatic" );
 }
 
@@ -1024,7 +1020,7 @@ auto PF_makestatic( QCVM* vm, void* data ) -> ResultCodesEnum {
 PF_changelevel
 ==============
 */
-auto PF_changelevel( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_changelevel( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return unsupportedFunction( "changelevel" );
 }
 
@@ -1035,8 +1031,8 @@ PF_cvar_set
 float cvar (string)
 =================
 */
-auto PF_cvar_set( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return gameFrom( data )->setCvar( G_STRING( vm, d_ofsParm0 ), G_STRING( vm, d_ofsParm1 ) );
+auto PF_cvar_set( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
+    return gm->setCvar( G_STRING( vm, d_ofsParm0 ), G_STRING( vm, d_ofsParm1 ) );
 }
 
 /*
@@ -1048,7 +1044,7 @@ single print to a specific client
 centerprint(clientent, value)
 =================
 */
-auto PF_centerprint( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_centerprint( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     if ( G_EDICTNUM( vm, d_ofsParm0 ) == 1 ) {
         log::info( "{}", argumentText( vm, 1 ) );
     }
@@ -1061,7 +1057,7 @@ PF_ambientsound
 
 =================
 */
-auto PF_ambientsound( QCVM* vm, void* data ) -> ResultCodesEnum {
+auto PF_ambientsound( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
     return ResultCodesEnum::QCVM_OK;
 }
 
@@ -1070,8 +1066,8 @@ auto PF_ambientsound( QCVM* vm, void* data ) -> ResultCodesEnum {
 PF_setspawnparms
 ==============
 */
-auto PF_setspawnparms( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return gameFrom( data )->setSpawnParms( G_EDICTNUM( vm, d_ofsParm0 ) );
+auto PF_setspawnparms( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
+    return gm->setSpawnParms( G_EDICTNUM( vm, d_ofsParm0 ) );
 }
 
 // QCVM member func - register builtins.
