@@ -18,6 +18,7 @@ import log;
 import : qcvm;
 import : qcvmdef;
 import : progs;
+import : qcgame;
 
 namespace tire {
 
