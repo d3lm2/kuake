@@ -969,6 +969,115 @@ private:
         }
     }
 
+    // Parses the entity lump text into a list of key/value entities
+    // (ED_ParseEdict parity): one brace block per entity, "key" "value" pairs,
+    // keys and values truncated to the engine limits. Stray tokens between
+    // blocks are tolerated, an unterminated block keeps what was parsed.
+    auto parseEntities( std::string_view text ) -> std::vector<EntityRawData> {
+        // COM_Parse style tokenizer for the entity text.
+        // Skips whitespace, reads quoted strings with the
+        // quotes stripped and single character braces.
+        // Advances the read position, nullopt at end of input.
+        const auto parseToken = []( std::string_view data, size_t& pos ) -> std::optional<std::string_view> {
+            while ( ( pos < data.size() ) && ( data[pos] <= ' ' ) ) {
+                ++pos;
+            }
+
+            if ( pos >= data.size() ) {
+                return std::nullopt;
+            }
+
+            if ( data[pos] == '"' ) {
+                ++pos;
+
+                const auto start = pos;
+
+                while ( ( pos < data.size() ) && ( data[pos] != '"' ) ) {
+                    ++pos;
+                }
+
+                const auto token = data.substr( start, pos - start );
+
+                if ( pos < data.size() ) {
+                    ++pos;  // Consume the closing quote.
+                }
+
+                return token;
+            }
+
+            // Single character tokens for the brace block structure.
+            if ( ( data[pos] == '{' ) || ( data[pos] == '}' ) ) {
+                const auto token = data.substr( pos, 1 );
+
+                ++pos;
+
+                return token;
+            }
+
+            // Regular word, ends at whitespace.
+            const auto start = pos;
+
+            while ( ( pos < data.size() ) && ( data[pos] > ' ' ) ) {
+                ++pos;
+            }
+
+            return data.substr( start, pos - start );
+        };  // End of lambda.
+
+        auto entities = std::vector<EntityRawData>{};
+
+        auto pos = size_t{ 0 };
+
+        while ( true ) {
+            const auto token = parseToken( text, pos );
+
+            if ( !token.has_value() ) {
+                break;
+            }
+
+            if ( token.value() != "{" ) {
+                continue;
+            }
+
+            auto entity = EntityRawData{};
+
+            while ( true ) {
+                const auto key = parseToken( text, pos );
+
+                if ( !key.has_value() ) {
+                    break;
+                }
+
+                if ( key.value() == "}" ) {
+                    break;
+                }
+
+                const auto value = parseToken( text, pos );
+
+                if ( !value.has_value() ) {
+                    break;
+                }
+
+                auto keyName = std::string{ key.value() };
+                auto valueText = std::string{ value.value() };
+
+                if ( keyName.size() > static_cast<size_t>( d_maxKey ) ) {
+                    keyName.resize( static_cast<size_t>( d_maxKey ) );
+                }
+
+                if ( valueText.size() > static_cast<size_t>( d_maxValue ) ) {
+                    valueText.resize( static_cast<size_t>( d_maxValue ) );
+                }
+
+                entity.append( std::move( keyName ), std::move( valueText ) );
+            }
+
+            entities.push_back( std::move( entity ) );
+        }
+
+        return entities;
+    }
+
     // First entity whose value for key matches name, nullopt when none
     // matches or the key is absent.
     [[nodiscard]]
