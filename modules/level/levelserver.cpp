@@ -8,8 +8,7 @@ module;
 export module level : levelserver;
 
 import : level;
-import : hull;
-import : collideworld;
+import gamelib;
 import bsp;
 
 namespace tire {

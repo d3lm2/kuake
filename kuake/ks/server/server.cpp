@@ -19,7 +19,7 @@ import protocol;
 import level;
 import pak;
 
-import : phys;
+import gamelib;
 
 namespace tire {
 

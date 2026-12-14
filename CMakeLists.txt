@@ -82,6 +82,7 @@ kuake_module(gamelib     BASE_DIR modules
                       DEPS log
                       algebra
                       protocol
+                      bsp
 )
 
 kuake_module(image         BASE_DIR modules
@@ -175,6 +176,7 @@ kuake_module(level BASE_DIR modules
                           pipeline
                           program
                           bsp
+                          gamelib
 )
 
 kuake_module(transport BASE_DIR modules
@@ -236,6 +238,7 @@ kuake_module(server         BASE_DIR kuake/ks
                             level
                             pak
                             bsp
+                            gamelib
 )
 
 
