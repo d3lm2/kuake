@@ -1,9 +1,12 @@
 module;
 
-#include <array>
-#include <cstddef>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 #include <cstdint>
 #include <vector>
+#include <optional>
 
 export module bsp : bspdef;
 
@@ -188,6 +191,38 @@ export struct BspLightmapAtlas {
     uint32_t _height{};
     std::vector<uint8_t> _pixels{};           // RGBA bytes, width * height * 4.
     std::vector<BspLightmapBlock> _blocks{};  // Index aligned with faceGeometry().
+};
+
+// One parsed entity block: ordered key/value pairs from one brace block.
+export struct EntityRawData {
+    EntityRawData() = default;
+
+    EntityRawData( const EntityRawData& other ) = default;
+    EntityRawData( EntityRawData&& other ) = default;
+
+    auto operator=( const EntityRawData& other ) -> EntityRawData& = default;
+    auto operator=( EntityRawData&& other ) -> EntityRawData& = default;
+
+    ~EntityRawData() = default;
+
+    // Value of the first matching key, nullopt when the key is absent.
+    [[nodiscard]]
+    auto getValue( std::string_view key ) const -> std::optional<std::string> {
+        for ( const auto& [name, value] : _pairs ) {
+            if ( name == key ) {
+                return value;
+            }
+        }
+
+        return std::nullopt;
+    }
+
+    auto append( std::string key, std::string value ) -> void {
+        _pairs.emplace_back( std::move( key ), std::move( value ) );
+    }
+
+private:
+    std::vector<std::pair<std::string, std::string>> _pairs{};
 };
 
 }  // namespace tire
