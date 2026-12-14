@@ -4,6 +4,7 @@ module;
 #include <cstdlib>
 #include <memory>
 #include <optional>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -76,22 +77,24 @@ export struct LevelServer final : Level {
     ~LevelServer() = default;
 
     // Loads the map shared with the client and processes it into the
-    // collision world: planes, clipnodes, models and the spawn spot.
+    // collision world.
     auto loadLevel( std::string_view levelName ) -> void override {
         //
         loadMapBsp( levelName );
 
-        _world = CollideWorld{};
-        _world._planes = _level->planes();
-        _world._clipNodes = _level->clipNodes();
-        _world._models = _level->models();
-        _world._spawn = findSpawnPoint( _level->entities() );
+        _planes = _level->planes();
+        _clipNodes = _level->clipNodes();
+        _models = _level->models();
+        _spawn = findSpawnPoint( _level->entities() );
     }
 
     // Drops the collision world and the parsed bsp map data.
     auto releaseLevel() -> void override {
         //
-        _world = CollideWorld{};
+        _planes = std::vector<BspPlane>{};
+        _clipNodes = std::vector<BspClipNodeShort>{};
+        _models = std::vector<BspModel>{};
+        _spawn = std::nullopt;
         _level.reset();
     }
 
@@ -99,7 +102,7 @@ export struct LevelServer final : Level {
     [[nodiscard]]
     auto spawnPoint() const -> std::optional<std::pair<algebra::vector3f, float>> {
         //
-        return _world._spawn;
+        return _spawn;
     }
 
     // Player collision hull built over the loaded world, the world outlives
@@ -110,13 +113,21 @@ export struct LevelServer final : Level {
             throw std::runtime_error( "levelserver: worldHull requested with no level loaded" );
         }
 
-        return tire::worldHull( _world );
+        return HullSct{
+            ._firstClipNode = _models.front()._headnode[1],
+            ._clipNodes = std::span<const BspClipNodeShort>{ _clipNodes.data(), _clipNodes.size() },
+            ._planes = std::span<const BspPlane>{ _planes.data(), _planes.size() },
+            ._clipMins = { -16.0f, -16.0f, -24.0f },
+            ._clipMaxs = { 16.0f, 16.0f, 32.0f },
+        };
     }
 
 private:
-    // Collision world cut of the loaded map: planes, clipnodes, models and
-    // the spawn point, owned here so the hull spans stay valid.
-    CollideWorld _world{};
+    // Collision world cut of the loaded map.
+    std::vector<BspPlane> _planes{};
+    std::vector<BspClipNodeShort> _clipNodes{};
+    std::vector<BspModel> _models{};
+    std::optional<std::pair<algebra::vector3f, float>> _spawn{};
 };
 
 }  // namespace tire

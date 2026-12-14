@@ -2,10 +2,7 @@ module;
 
 #include <cstddef>
 #include <cstdint>
-#include <optional>
 #include <span>
-#include <utility>
-#include <vector>
 
 export module gamelib : world;
 
@@ -16,16 +13,6 @@ namespace tire {
 
 using namespace algebra;
 
-// Plain collision data cut of a parsed BSP map: planes, clipnode trees,
-// models and the spawn spot found in the parsed entities, assembled and
-// owned by LevelServer.
-export struct CollideWorld {
-    std::vector<BspPlane> _planes{};
-    std::vector<BspClipNodeShort> _clipNodes{};
-    std::vector<BspModel> _models{};
-    std::optional<std::pair<algebra::vector3f, float>> _spawn{};
-};
-
 // Near-side midpoint offset for the trace crossing point (world.c parity).
 constexpr auto d_distEpsilon = float{ 0.03125f };
 
@@ -35,13 +22,7 @@ export struct TracePlaneSct {
     float _dist{};
 };
 
-// ============================================================================
-// ============== HullSct =====================================================
-// ============================================================================
-
-// Collision hull descriptor: one clipnode tree root plus the pre-expanded
-// hull size box used for trace offsets. The spans read into the owning
-// world, traces never write through them.
+// Collision hull descriptor.
 export struct HullSct {
     int32_t _firstClipNode{};
 
@@ -52,25 +33,7 @@ export struct HullSct {
     vector3f _clipMaxs{};
 };
 
-// Player collision hull: hull 1 of the world model, pre-expanded by the
-// standing player box (clip_mins / clip_maxs parity). The hull spans into
-// the given world, the world must outlive every use of the hull.
-export auto worldHull( const CollideWorld& world ) -> HullSct {
-    return HullSct{
-        ._firstClipNode = world._models.front()._headnode[1],
-        ._clipNodes = std::span<const BspClipNodeShort>{ world._clipNodes.data(), world._clipNodes.size() },
-        ._planes = std::span<const BspPlane>{ world._planes.data(), world._planes.size() },
-        ._clipMins = { -16.0f, -16.0f, -24.0f },
-        ._clipMaxs = { 16.0f, 16.0f, 32.0f },
-    };
-}
-
-// ============================================================================
-// ============== TraceSct ====================================================
-// ============================================================================
-
-// Result of one hull trace (trace_t parity): starts all-solid until the
-// recursion reaches a non-solid leaf, fraction 1 means nothing was hit.
+// Result of one hull trace.
 export struct TraceSct {
     bool _allSolid{ false };
     bool _startSolid{ false };
