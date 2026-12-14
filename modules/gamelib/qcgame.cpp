@@ -213,16 +213,15 @@ public:
 
         linkEdict( d_spawnMarkerEntity );
 
-        auto* globals = _vm._globalsTyped;
-        globals->self = d_worldEntity;
-        globals->other = d_worldEntity;
-        globals->world = d_worldEntity;
-        globals->time = _time;
-        globals->frametime = 0.0f;
-        globals->deathmatch = 0.0f;
-        globals->coop = 0.0f;
-        globals->teamplay = 0.0f;
-        globals->serverflags = 0.0f;
+        _vm._globalsTyped->self = d_worldEntity;
+        _vm._globalsTyped->other = d_worldEntity;
+        _vm._globalsTyped->world = d_worldEntity;
+        _vm._globalsTyped->time = _time;
+        _vm._globalsTyped->frametime = 0.0f;
+        _vm._globalsTyped->deathmatch = 0.0f;
+        _vm._globalsTyped->coop = 0.0f;
+        _vm._globalsTyped->teamplay = 0.0f;
+        _vm._globalsTyped->serverflags = 0.0f;
 
         result = _vm.run( "worldspawn" );
         if ( result != ResultCodesEnum::QCVM_OK ) {
@@ -251,34 +250,33 @@ public:
         player->v.team = 1.0f;
         player->v.netname = _playerString;
 
-        auto* globals = _vm._globalsTyped;
-        globals->self = d_clientEntity;
-        globals->other = d_worldEntity;
-        globals->time = _time;
+        _vm._globalsTyped->self = d_clientEntity;
+        _vm._globalsTyped->other = d_worldEntity;
+        _vm._globalsTyped->time = _time;
 
-        auto result = runGlobal( globals->SetNewParms );
+        auto result = runGlobal( _vm._globalsTyped->SetNewParms );
         if ( result != ResultCodesEnum::QCVM_OK ) {
             return result;
         }
 
         for ( size_t i{}; i < d_spawnParmCount; ++i ) {
-            _spawnParms[i] = ( &globals->parm1 )[i];
+            _spawnParms[i] = ( &_vm._globalsTyped->parm1 )[i];
         }
 
         copySpawnParmsToGlobals();
 
-        globals->self = d_clientEntity;
-        globals->time = _time;
+        _vm._globalsTyped->self = d_clientEntity;
+        _vm._globalsTyped->time = _time;
 
-        result = runGlobal( globals->ClientConnect );
+        result = runGlobal( _vm._globalsTyped->ClientConnect );
         if ( result != ResultCodesEnum::QCVM_OK ) {
             return result;
         }
 
-        globals->self = d_clientEntity;
-        globals->time = _time;
+        _vm._globalsTyped->self = d_clientEntity;
+        _vm._globalsTyped->time = _time;
 
-        result = runGlobal( globals->PutClientInServer );
+        result = runGlobal( _vm._globalsTyped->PutClientInServer );
         if ( result != ResultCodesEnum::QCVM_OK ) {
             return result;
         }
