@@ -41,6 +41,8 @@ public:
         , _globalVars{}
         , _globals{}
         , _globalsTyped{} {
+        //
+
         if ( _bytes.size() < sizeof( QCVMHeaderSct ) ) {
             throw std::runtime_error(
                 std::format( "progdata: progs.dat is {} bytes long, expected at least {} bytes of header",
@@ -326,7 +328,9 @@ private:
 
     std::span<QCVMStatementSct> _statements{};
     std::span<QCVMFunctionSct> _functions{};
+
     std::span<char> _strings{};
+
     std::span<QCVMVarSct> _fieldVars{};
     std::span<QCVMVarSct> _globalVars{};
     std::span<QCVMGlobal> _globals{};

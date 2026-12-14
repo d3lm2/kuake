@@ -61,7 +61,8 @@ public:
             return ResultCodesEnum::QCVM_NO_ENTITIES;
         }
 
-        const auto requiredStride = _entitiesData->entityFieldOffset() + _progData->numEntityFields() * sizeof( uint32_t );
+        const auto requiredStride =
+            _entitiesData->entityFieldOffset() + _progData->numEntityFields() * sizeof( uint32_t );
         if ( _entitiesData->entityStride() < requiredStride ) {
             return ResultCodesEnum::QCVM_INVALID_PROGS;
         }
@@ -349,15 +350,15 @@ public:
             case OpcodeEnum::OPCODE_STOREP_ENT:
             case OpcodeEnum::OPCODE_STOREP_FLD:
             case OpcodeEnum::OPCODE_STOREP_FNC: {
-                auto* temp = reinterpret_cast<QCVMEval*>(
-                    reinterpret_cast<uint8_t*>( _entitiesData->entityStorage() ) + _eval[1]->_i );
+                auto* temp = reinterpret_cast<QCVMEval*>( reinterpret_cast<uint8_t*>( _entitiesData->entityStorage() ) +
+                                                          _eval[1]->_i );
                 temp->_i = _eval[0]->_i;
                 break;
             }
 
             case OpcodeEnum::OPCODE_STOREP_V: {
-                auto* temp = reinterpret_cast<QCVMEval*>(
-                    reinterpret_cast<uint8_t*>( _entitiesData->entityStorage() ) + _eval[1]->_i );
+                auto* temp = reinterpret_cast<QCVMEval*>( reinterpret_cast<uint8_t*>( _entitiesData->entityStorage() ) +
+                                                          _eval[1]->_i );
                 temp->_v[0] = _eval[0]->_v[0];
                 temp->_v[1] = _eval[0]->_v[1];
                 temp->_v[2] = _eval[0]->_v[2];
@@ -809,12 +810,6 @@ private:
     // Return registered builins count.
     [[maybe_unused]]
     auto registerBuiltins() -> size_t;
-
-public:
-    // pr_cmds.c
-    //
-    // BUILT-IN FUNCTIONS
-    //
 
 public:
     // Progs data blob shared with the game.
