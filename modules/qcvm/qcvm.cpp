@@ -1,6 +1,7 @@
 // Portions of this code is belongs to erysdren QCVM library (https://github.com/erysdren/QCVM).
 // Distributed under MIT license.
 
+// NOLINTBEGIN(cppcoreguidelines-pro-type-union-access)
 module;
 
 #include <array>
@@ -957,3 +958,4 @@ public:
 };
 
 }  // namespace tire
+// NOLINTEND(cppcoreguidelines-pro-type-union-access)

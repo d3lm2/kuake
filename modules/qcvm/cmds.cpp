@@ -1,3 +1,4 @@
+// NOLINTBEGIN(cppcoreguidelines-pro-type-union-access)
 module;
 
 #include <cstdint>
@@ -1073,3 +1074,4 @@ auto QCVM::registerBuiltins() -> size_t {
 }
 
 };  // namespace tire
+// NOLINTEND(cppcoreguidelines-pro-type-union-access)
