@@ -118,7 +118,7 @@ public:
 
         // Count of global variables declared in progs.dat.
         const auto numGlobals = readProgsUint32( bytes + offsetof( QCVMHeaderSct, _numGlobals ) );
-        
+
         // Count of entity fields declared in progs.dat.
         const auto numEntityFields = readProgsUint32( bytes + offsetof( QCVMHeaderSct, _numEntityFields ) );
 
@@ -183,6 +183,7 @@ public:
         _playerString = *playerString;
 
         _entitiesData->setActiveEntityCount( 3 );
+
         _time = 1.0f;
         _frameTime = 0.0f;
         _currentCmd = sproto::UserCmdSct{};
@@ -502,13 +503,14 @@ public:
         return ResultCodesEnum::QCVM_OK;
     }
 
+    [[nodiscard]]
     auto nextEntity( int32_t start ) const -> int32_t {
         auto next = start + 1;
         if ( next < 0 ) {
             next = 0;
         }
 
-        for ( size_t i = static_cast<size_t>( next ); i < _entitiesData->activeEntityCount(); ++i ) {
+        for ( auto i = next; i < _entitiesData->activeEntityCount(); ++i ) {
             const auto* entity = _entitiesData->entity( i );
             if ( !entity->free ) {
                 return static_cast<int32_t>( i );
@@ -520,12 +522,14 @@ public:
 
     auto findEntity( int32_t start, int32_t fieldOffset, std::string_view match )
         -> std::expected<int32_t, ResultCodesEnum> {
-        if ( start < 0 || !validEntityNumber( start ) || fieldOffset < 0 ||
-             static_cast<size_t>( fieldOffset ) >= _vm._header._numEntityFields ) {
+        //
+
+        if ( ( start < 0 ) || ( !validEntityNumber( start ) ) || ( fieldOffset < 0 ) ||
+             ( fieldOffset >= _vm._header._numEntityFields ) ) {
             return std::unexpected( ResultCodesEnum::QCVM_ARGUMENT_OUT_OF_RANGE );
         }
 
-        for ( size_t i = static_cast<size_t>( start + 1 ); i < _entitiesData->activeEntityCount(); ++i ) {
+        for ( auto i = ( start + 1 ); i < _entitiesData->activeEntityCount(); ++i ) {
             auto* entity = edict( static_cast<int32_t>( i ) );
             if ( entity->free ) {
                 continue;
@@ -534,6 +538,7 @@ public:
             auto stringOffset = int32_t{};
             const auto* field = reinterpret_cast<const uint8_t*>( &entity->v ) + fieldOffset * sizeof( uint32_t );
             std::memcpy( &stringOffset, field, sizeof( stringOffset ) );
+
             const auto* candidate = _vm.stringFromOffset( stringOffset );
 
             if ( match == candidate ) {
