@@ -135,6 +135,7 @@ public:
         }
 
         _worldHull = worldHull;
+
         _vm._progs = _progsBytes.data();
         _vm._lenProgs = _progsBytes.size();
 
@@ -144,6 +145,7 @@ public:
             return result;
         }
 
+        // NOTE: Calculate edict_t struc layout form progs.dat.
         _entityFieldOffset = offsetof( edict_t, v );
 
         const auto unalignedStride = _entityFieldOffset + fieldSize;
@@ -156,11 +158,13 @@ public:
         _entityStorage = std::make_unique<std::max_align_t[]>( storageUnits );
         std::memset( _entityStorage.get(), 0, storageUnits * sizeof( std::max_align_t ) );
 
-        _tempStrings.fill( '\0' );
         _vm._entities = _entityStorage.get();
         _vm._lenEntities = storageSize;
         _vm._entityStride = _entityStride;
         _vm._entityFieldOffset = _entityFieldOffset;
+        // =======================================================
+
+        _tempStrings.fill( '\0' );
         _vm._tempstrings = _tempStrings.data();
         _vm._lenTempstrings = _tempStrings.size();
 
@@ -864,8 +868,8 @@ private:
 
     std::vector<std::byte> _progsBytes{};
     std::array<char, d_tempStringSize> _tempStrings{};
-    std::unique_ptr<std::max_align_t[]> _entityStorage{};
 
+    std::unique_ptr<std::max_align_t[]> _entityStorage{};
     size_t _entityStride{};
     size_t _entityFieldOffset{};
     size_t _activeEntityCount{};
