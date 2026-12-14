@@ -1,5 +1,7 @@
 module;
 
+#include <vector>
+
 #include "progdefs.h"
 
 export module gamelib : progs;
@@ -24,14 +26,15 @@ union eval_s {
     int edict;
 };
 
-#define MAX_ENT_LEAFS 32
+constexpr auto d_maxEntLeafs = size_t{ 32};
+
 export struct edict_s {
     bool free; /* don't modify directly, use ED_AddToFreeList/ED_RemoveFromFreeList */
     link_t freechain;
     link_t area; /* linked to a division node or leaf */
 
     int num_leafs;
-    int leafnums[MAX_ENT_LEAFS];
+    int leafnums[d_maxEntLeafs];
 
     EntityStateSct baseline;
     unsigned char alpha; /* johnfitz -- hack to support alpha since it's not part of entvars_t */

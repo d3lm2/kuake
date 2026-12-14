@@ -5,7 +5,6 @@ module;
 #include <utility>
 #include <vector>
 #include <cstdint>
-#include <vector>
 #include <optional>
 
 export module bsp : bspdef;
