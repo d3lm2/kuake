@@ -77,7 +77,10 @@ public:
     auto operator=( const QCGame& rhs ) -> QCGame& = delete;
     auto operator=( QCGame&& rhs ) -> QCGame& = delete;
 
-    ~QCGame() = default;
+    ~QCGame() {
+        //
+        delete[] _entityStorage;
+    }
 
     auto initialize( std::vector<std::byte> progsBytes, std::string_view mapName, const HullSct& worldHull,
                      const EntityRawData& spawnEntity ) -> ResultCodesEnum {
@@ -106,17 +109,18 @@ public:
         }
         // =============================================================================
 
-        _progsBytes = std::move( progsBytes );
-        if ( _progsBytes.size() < sizeof( QCVMHeaderSct ) ) {
+        if ( progsBytes.size() < sizeof( QCVMHeaderSct ) ) {
             log::error( "qc: progs.dat is shorter than its header" );
             return ResultCodesEnum::QCVM_INVALID_PROGS;
         }
 
-        const auto* bytes = _progsBytes.data();
+        const auto* bytes = progsBytes.data();
         const auto version = readProgsUint32( bytes + offsetof( QCVMHeaderSct, _version ) );
         const auto crc = readProgsUint32( bytes + offsetof( QCVMHeaderSct, _crc ) );
         const auto numGlobals = readProgsUint32( bytes + offsetof( QCVMHeaderSct, _numGlobals ) );
         const auto numEntityFields = readProgsUint32( bytes + offsetof( QCVMHeaderSct, _numEntityFields ) );
+
+        _vm._progs = std::move( progsBytes );
 
         if ( version != d_progsVersion ) {
             log::error( "qc: unsupported progs.dat version {}, expected {}", version, d_progsVersion );
@@ -136,9 +140,6 @@ public:
 
         _worldHull = worldHull;
 
-        _vm._progs = _progsBytes.data();
-        _vm._lenProgs = _progsBytes.size();
-
         // =============================================================================
         // NOTE: Calculate edict_t struct layout form progs.dat. Simplify it!
         const auto fieldSize = static_cast<size_t>( numEntityFields ) * 4;
@@ -149,12 +150,13 @@ public:
 
         _entityStride = ( ( unalignedStride + alignment - 1 ) / alignment ) * alignment;
 
+        const auto maxAlignSize = sizeof( std::max_align_t );
         const auto storageSize = _entityStride * d_maxEdicts;
-        const auto storageUnits = ( storageSize + sizeof( std::max_align_t ) - 1 ) / sizeof( std::max_align_t );
+        const auto storageUnits = ( storageSize + maxAlignSize - 1 ) / maxAlignSize;
 
-        _entityStorage = new std::byte[storageUnits * sizeof( std::max_align_t )];
+        _entityStorage = new std::byte[storageUnits * maxAlignSize];
 
-        std::memset( _entityStorage, 0, storageUnits * sizeof( std::max_align_t ) );
+        std::memset( _entityStorage, 0, storageUnits * maxAlignSize );
 
         _vm._entities = _entityStorage;
         _vm._lenEntities = storageSize;
@@ -864,26 +866,35 @@ private:
     }
 
 public:
+    // Progs bytecode data.
     std::vector<std::byte> _progsBytes{};
+
+    // Tempstrings.
     std::array<char, d_tempStringSize> _tempStrings{};
 
+    // Entitiies list in one raw data blob.
     std::byte* _entityStorage{};
     size_t _entityStride{};
     size_t _entityFieldOffset{};
     size_t _activeEntityCount{};
 
+    //
     QCVM _vm{};
 
+    //
     HullSct _worldHull{};
 
+    //
     float _time{ 1.0f };
     float _frameTime{};
 
     sproto::UserCmdSct _currentCmd{};
 
     std::array<float, d_spawnParmCount> _spawnParms{};
+
     std::vector<std::string> _modelPrecaches{};
     std::vector<std::string> _soundPrecaches{};
+
     std::array<std::string, d_lightStyleCount> _lightStyles{};
 
     std::mt19937 _rng{ std::random_device{}() };

@@ -50,11 +50,11 @@ public:
     ~QCVM() = default;
 
     auto init() -> ResultCodesEnum {
-        if ( !_progs || _lenProgs < sizeof( QCVMHeaderSct ) ) {
+        if ( _progs.empty() || _progs.size() < sizeof( QCVMHeaderSct ) ) {
             return ResultCodesEnum::QCVM_INVALID_PROGS;
         }
 
-        const auto* header = reinterpret_cast<const QCVMHeaderSct*>( _progs );
+        const auto* header = reinterpret_cast<const QCVMHeaderSct*>( _progs.data() );
 
         _header._version = little32( header->_version );
         _header._crc = little32( header->_crc );
@@ -80,12 +80,12 @@ public:
             return ResultCodesEnum::QCVM_INVALID_PROGS;
         }
 
-        if ( !rangeValid( _header._ofsStatements, _header._numStatements, sizeof( QCVMStatementSct ), _lenProgs ) ||
-             !rangeValid( _header._ofsFunctions, _header._numFunctions, sizeof( QCVMFunctionSct ), _lenProgs ) ||
-             !rangeValid( _header._ofsStrings, _header._lenStrings, sizeof( char ), _lenProgs ) ||
-             !rangeValid( _header._ofsFieldVars, _header._numFieldVars, sizeof( QCVMVarSct ), _lenProgs ) ||
-             !rangeValid( _header._ofsGlobalVars, _header._numGlobalVars, sizeof( QCVMVarSct ), _lenProgs ) ||
-             !rangeValid( _header._ofsGlobals, _header._numGlobals, sizeof( QCVMGlobal ), _lenProgs ) ) {
+        if ( !rangeValid( _header._ofsStatements, _header._numStatements, sizeof( QCVMStatementSct ), _progs.size() ) ||
+             !rangeValid( _header._ofsFunctions, _header._numFunctions, sizeof( QCVMFunctionSct ), _progs.size() ) ||
+             !rangeValid( _header._ofsStrings, _header._lenStrings, sizeof( char ), _progs.size() ) ||
+             !rangeValid( _header._ofsFieldVars, _header._numFieldVars, sizeof( QCVMVarSct ), _progs.size() ) ||
+             !rangeValid( _header._ofsGlobalVars, _header._numGlobalVars, sizeof( QCVMVarSct ), _progs.size() ) ||
+             !rangeValid( _header._ofsGlobals, _header._numGlobals, sizeof( QCVMGlobal ), _progs.size() ) ) {
             return ResultCodesEnum::QCVM_INVALID_PROGS;
         }
 
@@ -117,7 +117,7 @@ public:
 
         _numStatements = _header._numStatements;
         _statements =
-            reinterpret_cast<QCVMStatementSct*>( reinterpret_cast<uint8_t*>( _progs ) + _header._ofsStatements );
+            reinterpret_cast<QCVMStatementSct*>( reinterpret_cast<uint8_t*>( _progs.data() ) + _header._ofsStatements );
 
         for ( size_t i{}; i < _numStatements; ++i ) {
             _statements[i]._opcode = little16( _statements[i]._opcode );
@@ -130,7 +130,7 @@ public:
         }
 
         _numFunctions = _header._numFunctions;
-        _functions = reinterpret_cast<QCVMFunctionSct*>( _progs + _header._ofsFunctions );
+        _functions = reinterpret_cast<QCVMFunctionSct*>( _progs.data() + _header._ofsFunctions );
 
         for ( size_t i{}; i < _numFunctions; ++i ) {
             _functions[i]._firstStatement =
@@ -150,10 +150,10 @@ public:
         }
 
         _lenStrings = _header._lenStrings;
-        _strings = reinterpret_cast<char*>( _progs + _header._ofsStrings );
+        _strings = reinterpret_cast<char*>( _progs.data() + _header._ofsStrings );
 
         _numFieldVars = _header._numFieldVars;
-        _fieldVars = reinterpret_cast<QCVMVarSct*>( _progs + _header._ofsFieldVars );
+        _fieldVars = reinterpret_cast<QCVMVarSct*>( _progs.data() + _header._ofsFieldVars );
 
         for ( size_t i{}; i < _numFieldVars; ++i ) {
             _fieldVars[i]._type = little16( _fieldVars[i]._type );
@@ -162,7 +162,7 @@ public:
         }
 
         _numGlobalVars = _header._numGlobalVars;
-        _globalVars = reinterpret_cast<QCVMVarSct*>( _progs + _header._ofsGlobalVars );
+        _globalVars = reinterpret_cast<QCVMVarSct*>( _progs.data() + _header._ofsGlobalVars );
 
         for ( size_t i{}; i < _numGlobalVars; ++i ) {
             _globalVars[i]._type = little16( _globalVars[i]._type );
@@ -172,7 +172,7 @@ public:
 
         // Initialize raw globals vars blob.
         _numGlobals = _header._numGlobals;
-        _globals = reinterpret_cast<QCVMGlobal*>( _progs + _header._ofsGlobals );
+        _globals = reinterpret_cast<QCVMGlobal*>( _progs.data() + _header._ofsGlobals );
 
         for ( size_t i{}; i < _numGlobals; ++i ) {
             _globals[i]._ui = little32( _globals[i]._ui );
@@ -935,8 +935,7 @@ public:
     //
 
 public:
-    size_t _lenProgs{};
-    std::byte* _progs{};
+    std::vector<std::byte> _progs{};
 
     size_t _lenEntities{};
     std::byte* _entities{};
