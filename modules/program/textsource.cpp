@@ -22,7 +22,7 @@ public:
     TextProgramSource( std::string programName )
         : ProgramSource{ programName } {
         const auto basePath = EngControl::basePath();
-        const auto spirvPath = basePath / "shaders";
+        const auto spirvPath = basePath / "assets" / "shaders";
 
         const auto glslShadersList = listDirectory( spirvPath, programName, ".glsl" );
 

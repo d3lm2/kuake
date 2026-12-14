@@ -25,7 +25,7 @@ public:
     BytecodeProgramSource( std::string programName )
         : ProgramSource{ programName } {
         const auto basePath = EngControl::basePath();
-        const auto spirvPath = basePath / "shaders" / "spirv";
+        const auto spirvPath = basePath / "assets" / "shaders" / "spirv";
 
         // Obtain shader sources file names for given shader program with name "programName".
         const auto spvShadersList = listDirectory( spirvPath, programName, ".spv" );

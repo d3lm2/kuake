@@ -99,7 +99,7 @@ export struct Console
         const auto fontFile = EngControl::cvar()->_scr_uifont._string;
 
         try {
-            _fontImage = std::make_shared<TextureImage>( Image{ basePath + "/assets/fonts/" + fontFile } );
+            _fontImage = std::make_shared<TextureImage>( Image{ basePath + "/assets/" + fontFile } );
         } catch ( std::exception& e ) {
             log::fatal( "font image {}", e.what() );
         }
