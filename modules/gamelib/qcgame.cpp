@@ -12,6 +12,7 @@ module;
 #include <memory>
 #include <optional>
 #include <random>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -31,14 +32,13 @@ import : progs;
 import : entitiesdatablob;
 import : qcvm;
 import : qcvmdef;
+import : progdata;
 import : world;
 import : phys;
 import : move;
 
 namespace tire {
 
-constexpr auto d_progsVersion = uint32_t{ 6 };
-constexpr auto d_progsCrc = uint32_t{ 5927 };
 constexpr auto d_maxEdicts = size_t{ 1024 };
 constexpr auto d_tempStringSize = size_t{ 16384 };
 constexpr auto d_spawnParmCount = size_t{ 16 };
@@ -53,14 +53,6 @@ constexpr auto d_movetypeWalk = float{ 3.0f };
 constexpr auto d_movetypePush = float{ 7.0f };
 constexpr auto d_flOnground = int32_t{ 512 };
 constexpr auto d_flJumpReleased = int32_t{ 4096 };
-
-auto readProgsUint32( const std::byte* data ) -> uint32_t {
-    const auto b0 = static_cast<uint32_t>( std::to_integer<uint8_t>( data[0] ) );
-    const auto b1 = static_cast<uint32_t>( std::to_integer<uint8_t>( data[1] ) );
-    const auto b2 = static_cast<uint32_t>( std::to_integer<uint8_t>( data[2] ) );
-    const auto b3 = static_cast<uint32_t>( std::to_integer<uint8_t>( data[3] ) );
-    return b0 | ( b1 << 8U ) | ( b2 << 16U ) | ( b3 << 24U );
-}
 
 auto qcGameStateCallback( QCVM* vm, float frame, int32_t think, void* user ) -> ResultCodesEnum;
 
@@ -107,42 +99,12 @@ public:
         }
         // =============================================================================
 
-        if ( progsBytes.size() < sizeof( QCVMHeaderSct ) ) {
-            log::error( "qc: progs.dat is shorter than its header" );
-            return ResultCodesEnum::QCVM_INVALID_PROGS;
-        }
-
-        const auto* bytes = progsBytes.data();
-        const auto version = readProgsUint32( bytes + offsetof( QCVMHeaderSct, _version ) );
-        const auto crc = readProgsUint32( bytes + offsetof( QCVMHeaderSct, _crc ) );
-
-        // Count of global variables declared in progs.dat.
-        const auto numGlobals = readProgsUint32( bytes + offsetof( QCVMHeaderSct, _numGlobals ) );
-
-        // Count of entity fields declared in progs.dat.
-        const auto numEntityFields = readProgsUint32( bytes + offsetof( QCVMHeaderSct, _numEntityFields ) );
-
-        _vm._progs = std::move( progsBytes );
-
-        if ( version != d_progsVersion ) {
-            log::error( "qc: unsupported progs.dat version {}, expected {}", version, d_progsVersion );
-            return ResultCodesEnum::QCVM_UNSUPPORTED_VERSION;
-        }
-
-        if ( crc != d_progsCrc ) {
-            log::error( "qc: unsupported progs.dat CRC {}, expected {}", crc, d_progsCrc );
-            return ResultCodesEnum::QCVM_INVALID_PROGS;
-        }
-
-        if ( static_cast<size_t>( numGlobals ) * sizeof( uint32_t ) < sizeof( globalvars_t ) ||
-             static_cast<size_t>( numEntityFields ) * sizeof( uint32_t ) < sizeof( entvars_t ) ) {
-            log::error( "qc: progs.dat global or entity prefix is too small" );
-            return ResultCodesEnum::QCVM_INVALID_PROGS;
-        }
+        _progData = std::make_shared<ProgData>( std::move( progsBytes ) );
+        _vm._progData = _progData;
 
         _worldHull = worldHull;
 
-        _entitiesData = std::make_shared<EntitiesDataBlob>( d_maxEdicts, numEntityFields );
+        _entitiesData = std::make_shared<EntitiesDataBlob>( d_maxEdicts, _progData->numEntityFields() );
         _vm._entitiesData = _entitiesData;
 
         _tempStrings.fill( '\0' );
@@ -156,7 +118,7 @@ public:
             }
         }
 
-        if ( _vm._numBuiltins != 78 || _vm._lenStrings == 0 ) {
+        if ( _vm._numBuiltins != 78 || _progData->strings().empty() ) {
             return ResultCodesEnum::QCVM_INVALID_PROGS;
         }
 
@@ -169,9 +131,9 @@ public:
 
         registerCvars();
 
-        const auto worldspawnString = findStringOffset( "worldspawn" );
-        const auto spawnMarkerString = findStringOffset( "info_player_start" );
-        const auto playerString = findStringOffset( "player" );
+        const auto worldspawnString = _progData->findStringOffset( "worldspawn" );
+        const auto spawnMarkerString = _progData->findStringOffset( "info_player_start" );
+        const auto playerString = _progData->findStringOffset( "player" );
 
         if ( !worldspawnString.has_value() || !spawnMarkerString.has_value() || !playerString.has_value() ) {
             log::error( "qc: required worldspawn, info_player_start, or player string is absent" );
@@ -205,10 +167,10 @@ public:
         world->v.solid = d_solidBsp;
         world->v.movetype = d_movetypePush;
 
-        const auto mapNameString = findStringOffset( mapName );
+        const auto mapNameString = _progData->findStringOffset( mapName );
         if ( mapNameString.has_value() ) {
             world->v.model = *mapNameString;
-            _vm._globalsTyped->mapname = *mapNameString;
+            _progData->globalsTyped()->mapname = *mapNameString;
         }
 
         auto* client = edict( d_clientEntity );
@@ -225,15 +187,16 @@ public:
 
         linkEdict( d_spawnMarkerEntity );
 
-        _vm._globalsTyped->self = d_worldEntity;
-        _vm._globalsTyped->other = d_worldEntity;
-        _vm._globalsTyped->world = d_worldEntity;
-        _vm._globalsTyped->time = _time;
-        _vm._globalsTyped->frametime = 0.0f;
-        _vm._globalsTyped->deathmatch = 0.0f;
-        _vm._globalsTyped->coop = 0.0f;
-        _vm._globalsTyped->teamplay = 0.0f;
-        _vm._globalsTyped->serverflags = 0.0f;
+        auto* globals = _progData->globalsTyped();
+        globals->self = d_worldEntity;
+        globals->other = d_worldEntity;
+        globals->world = d_worldEntity;
+        globals->time = _time;
+        globals->frametime = 0.0f;
+        globals->deathmatch = 0.0f;
+        globals->coop = 0.0f;
+        globals->teamplay = 0.0f;
+        globals->serverflags = 0.0f;
 
         {
             auto result = _vm.run( "worldspawn" );
@@ -264,33 +227,34 @@ public:
         player->v.team = 1.0f;
         player->v.netname = _playerString;
 
-        _vm._globalsTyped->self = d_clientEntity;
-        _vm._globalsTyped->other = d_worldEntity;
-        _vm._globalsTyped->time = _time;
+        auto* globals = _progData->globalsTyped();
+        globals->self = d_clientEntity;
+        globals->other = d_worldEntity;
+        globals->time = _time;
 
-        auto result = runGlobal( _vm._globalsTyped->SetNewParms );
+        auto result = runGlobal( globals->SetNewParms );
         if ( result != ResultCodesEnum::QCVM_OK ) {
             return result;
         }
 
         for ( size_t i{}; i < d_spawnParmCount; ++i ) {
-            _spawnParms[i] = ( &_vm._globalsTyped->parm1 )[i];
+            _spawnParms[i] = ( &globals->parm1 )[i];
         }
 
         copySpawnParmsToGlobals();
 
-        _vm._globalsTyped->self = d_clientEntity;
-        _vm._globalsTyped->time = _time;
+        globals->self = d_clientEntity;
+        globals->time = _time;
 
-        result = runGlobal( _vm._globalsTyped->ClientConnect );
+        result = runGlobal( globals->ClientConnect );
         if ( result != ResultCodesEnum::QCVM_OK ) {
             return result;
         }
 
-        _vm._globalsTyped->self = d_clientEntity;
-        _vm._globalsTyped->time = _time;
+        globals->self = d_clientEntity;
+        globals->time = _time;
 
-        result = runGlobal( _vm._globalsTyped->PutClientInServer );
+        result = runGlobal( globals->PutClientInServer );
         if ( result != ResultCodesEnum::QCVM_OK ) {
             return result;
         }
@@ -325,9 +289,10 @@ public:
             return ResultCodesEnum::QCVM_UNKNOWN_ERROR;
         }
 
+        auto* globals = _progData->globalsTyped();
         _frameTime = dt;
-        _vm._globalsTyped->frametime = _frameTime;
-        _vm._globalsTyped->time = _time;
+        globals->frametime = _frameTime;
+        globals->time = _time;
 
         for ( size_t i{}; i < algebra::vector3f::size; ++i ) {
             player->v.v_angle[i] = _currentCmd._viewAngles[i];
@@ -355,11 +320,11 @@ public:
             player->v.angles[2] = 0.0f;
         }
 
-        _vm._globalsTyped->self = d_worldEntity;
-        _vm._globalsTyped->other = d_worldEntity;
-        _vm._globalsTyped->time = _time;
+        globals->self = d_worldEntity;
+        globals->other = d_worldEntity;
+        globals->time = _time;
 
-        auto result = runGlobal( _vm._globalsTyped->StartFrame );
+        auto result = runGlobal( globals->StartFrame );
         if ( result != ResultCodesEnum::QCVM_OK ) {
             return result;
         }
@@ -372,10 +337,10 @@ public:
             }
 
             if ( entityNumber == d_clientEntity ) {
-                _vm._globalsTyped->self = d_clientEntity;
-                _vm._globalsTyped->time = _time;
+                globals->self = d_clientEntity;
+                globals->time = _time;
 
-                result = runGlobal( _vm._globalsTyped->PlayerPreThink );
+                result = runGlobal( globals->PlayerPreThink );
                 if ( result != ResultCodesEnum::QCVM_OK ) {
                     return result;
                 }
@@ -398,9 +363,9 @@ public:
                 writePhysicsState( player, state );
                 linkEdict( d_clientEntity );
 
-                _vm._globalsTyped->self = d_clientEntity;
-                _vm._globalsTyped->time = _time;
-                result = runGlobal( _vm._globalsTyped->PlayerPostThink );
+                globals->self = d_clientEntity;
+                globals->time = _time;
+                result = runGlobal( globals->PlayerPostThink );
 
                 if ( result != ResultCodesEnum::QCVM_OK ) {
                     return result;
@@ -414,7 +379,7 @@ public:
         }
 
         _time += dt;
-        _vm._globalsTyped->time = _time;
+        globals->time = _time;
 
         return ResultCodesEnum::QCVM_OK;
     }
@@ -525,7 +490,7 @@ public:
         //
 
         if ( ( start < 0 ) || ( !validEntityNumber( start ) ) || ( fieldOffset < 0 ) ||
-             ( fieldOffset >= _vm._header._numEntityFields ) ) {
+             ( fieldOffset >= _progData->numEntityFields() ) ) {
             return std::unexpected( ResultCodesEnum::QCVM_ARGUMENT_OUT_OF_RANGE );
         }
 
@@ -665,7 +630,7 @@ public:
         auto* entity = edict( entityNumber );
         entity->v.frame = frame;
         entity->v.think = think;
-        entity->v.nextthink = _vm._globalsTyped->time + 0.1f;
+        entity->v.nextthink = _progData->globalsTyped()->time + 0.1f;
 
         return ResultCodesEnum::QCVM_OK;
     }
@@ -693,7 +658,7 @@ private:
 
     auto clearEntityVars( edict_t* entity ) -> void {
         //
-        std::memset( &entity->v, 0, _vm._header._numEntityFields * sizeof( uint32_t ) );
+        std::memset( &entity->v, 0, _progData->numEntityFields() * sizeof( uint32_t ) );
     }
 
     auto linkEdict( int32_t entityNumber ) -> ResultCodesEnum {
@@ -780,9 +745,10 @@ private:
         entity->oldframe = entity->v.frame;
         entity->v.nextthink = 0.0f;
 
-        _vm._globalsTyped->time = thinkTime;
-        _vm._globalsTyped->self = entityNumber;
-        _vm._globalsTyped->other = d_worldEntity;
+        auto* globals = _progData->globalsTyped();
+        globals->time = thinkTime;
+        globals->self = entityNumber;
+        globals->other = d_worldEntity;
 
         const auto result = _vm.run( static_cast<uint32_t>( entity->v.think ) );
         if ( result != ResultCodesEnum::QCVM_OK ) {
@@ -790,26 +756,6 @@ private:
         }
 
         return !entity->free;
-    }
-
-    auto findStringOffset( std::string_view name ) const -> std::optional<int32_t> {
-        for ( size_t offset{}; offset < _vm._lenStrings; ++offset ) {
-            if ( offset > 0 && _vm._strings[offset - 1] != '\0' ) {
-                continue;
-            }
-
-            const auto* candidate = _vm._strings + offset;
-            const auto* tableEnd = _vm._strings + _vm._lenStrings;
-            const auto* terminator = std::find( candidate, tableEnd, '\0' );
-            if ( terminator == tableEnd ) {
-                return std::nullopt;
-            }
-            const auto length = static_cast<size_t>( terminator - candidate );
-            if ( name == std::string_view{ candidate, length } ) {
-                return static_cast<int32_t>( offset );
-            }
-        }
-        return std::nullopt;
     }
 
     auto registerCvars() -> void {
@@ -827,8 +773,9 @@ private:
     }
 
     auto copySpawnParmsToGlobals() -> void {
+        auto* globals = _progData->globalsTyped();
         for ( size_t i{}; i < d_spawnParmCount; ++i ) {
-            ( &_vm._globalsTyped->parm1 )[i] = _spawnParms[i];
+            ( &globals->parm1 )[i] = _spawnParms[i];
         }
     }
 
@@ -855,14 +802,14 @@ private:
     }
 
 public:
-    // Progs bytecode data.
-    std::vector<std::byte> _progsBytes{};
-
     // Tempstrings.
     std::array<char, d_tempStringSize> _tempStrings{};
 
     // Entities data blob shared with the vm.
     std::shared_ptr<EntitiesDataBlob> _entitiesData{};
+
+    // Progs bytecode data shared with the vm.
+    std::shared_ptr<ProgData> _progData{};
 
     //
     QCVM _vm{};
@@ -898,7 +845,7 @@ auto qcGameStateCallback( QCVM* vm, float frame, int32_t think, void* user ) -> 
     if ( game == nullptr || vm == nullptr ) {
         return ResultCodesEnum::QCVM_NULL_POINTER;
     }
-    return game->setState( vm->_globalsTyped->self, frame, think );
+    return game->setState( vm->_progData->globalsTyped()->self, frame, think );
 }
 
 }  // namespace tire

@@ -6,6 +6,7 @@ module;
 #include <cmath>
 #include <format>
 #include <numbers>
+#include <span>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -18,6 +19,7 @@ import log;
 import : entitiesdatablob;
 import : qcvm;
 import : qcvmdef;
+import : progdata;
 import : progs;
 import : qcgame;
 
@@ -31,20 +33,21 @@ auto unsupportedFunction( const char* name ) -> ResultCodesEnum {
 }
 
 auto G_VECTOR( QCVM* vm, int32_t parm ) -> std::tuple<float&, float&, float&> {
-    return { vm->_globals[parm + 0]._f, vm->_globals[parm + 1]._f, vm->_globals[parm + 2]._f };
+    auto globals = vm->_progData->globals();
+    return { globals[parm + 0]._f, globals[parm + 1]._f, globals[parm + 2]._f };
 }
 
 auto G_FLOAT( QCVM* vm, int32_t parm ) -> float& {
-    return vm->_globals[parm]._f;
+    return vm->_progData->globals()[parm]._f;
 }
 
 auto G_INT( QCVM* vm, int32_t parm ) -> int32_t& {
-    return vm->_globals[parm]._i;
+    return vm->_progData->globals()[parm]._i;
 }
 
 auto G_EDICT( QCVM* vm, int32_t parm ) -> edict_t* {
     //
-    return vm->_entitiesData->entity( static_cast<size_t>( vm->_globals[parm]._i ) );
+    return vm->_entitiesData->entity( static_cast<size_t>( vm->_progData->globals()[parm]._i ) );
 }
 
 auto G_EDICTNUM( QCVM* vm, int32_t parm ) -> int32_t {
@@ -55,7 +58,7 @@ auto G_EDICTNUM( QCVM* vm, int32_t parm ) -> int32_t {
 }
 
 auto G_STRING( QCVM* vm, int32_t parm ) -> const char* {
-    return vm->stringFromOffset( vm->_globals[parm]._i );
+    return vm->stringFromOffset( vm->_progData->globals()[parm]._i );
 }
 
 auto argumentText( QCVM* vm, int32_t first ) -> std::string {
@@ -67,7 +70,7 @@ auto argumentText( QCVM* vm, int32_t first ) -> std::string {
 }
 
 auto G_FUNCTION( QCVM* vm, int32_t parm ) -> int32_t {
-    return vm->_globals[parm]._i;
+    return vm->_progData->globals()[parm]._i;
 }
 
 auto G_VECTORSET( QCVM* vm, int32_t parm, float x, float y, float z ) -> void {
@@ -103,10 +106,12 @@ auto PF_makevectors( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
 
     auto [forward, right, up] = angleVectors( vector3f{ x, y, z } );
 
+    auto globals = vm->_progData->globalsTyped();
+
     for ( size_t i{}; i < vector3f::size; ++i ) {
-        vm->_globalsTyped->v_forward[i] = forward[i];
-        vm->_globalsTyped->v_right[i] = right[i];
-        vm->_globalsTyped->v_up[i] = up[i];
+        globals->v_forward[i] = forward[i];
+        globals->v_right[i] = right[i];
+        globals->v_up[i] = up[i];
     }
 
     return ResultCodesEnum::QCVM_OK;
@@ -762,7 +767,7 @@ This was a major timewaster in progs, so it was converted to C
 ==============
 */
 auto PF_changeyaw( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
-    const auto self = static_cast<size_t>( vm->_globalsTyped->self );
+    const auto self = static_cast<size_t>( vm->_progData->globalsTyped()->self );
     auto* ent = vm->_entitiesData->entity( self );
 
     auto current = repeat( ent->v.angles[1], 0.0f, 360.0f );

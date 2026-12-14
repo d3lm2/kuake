@@ -1,0 +1,338 @@
+// NOLINTBEGIN(cppcoreguidelines-pro-type-union-access)
+module;
+
+#include <algorithm>
+#include <bit>
+#include <cstddef>
+#include <cstdint>
+#include <format>
+#include <optional>
+#include <span>
+#include <stdexcept>
+#include <string_view>
+#include <vector>
+
+#include "progdefs.h"
+
+export module gamelib : progdata;
+
+import : qcvmdef;
+
+namespace tire {
+
+constexpr auto d_progsVersionOld = uint32_t{ 3 };
+constexpr auto d_progsVersionStandard = uint32_t{ 6 };
+constexpr auto d_progsVersionExtended = uint32_t{ 7 };
+constexpr auto d_progsCrc = uint32_t{ 5927 };
+
+// ============================================================================
+// ============== ProgData ====================================================
+// ============================================================================
+
+export struct ProgData final {
+public:
+    explicit ProgData( std::vector<std::byte> progsBytes )
+        : _bytes{ std::move( progsBytes ) }
+        , _header{}
+        , _statements{}
+        , _functions{}
+        , _strings{}
+        , _fieldVars{}
+        , _globalVars{}
+        , _globals{}
+        , _globalsTyped{} {
+        if ( _bytes.size() < sizeof( QCVMHeaderSct ) ) {
+            throw std::runtime_error(
+                std::format( "progdata: progs.dat is {} bytes long, expected at least {} bytes of header",
+                             _bytes.size(), sizeof( QCVMHeaderSct ) ) );
+        }
+
+        const auto* header = reinterpret_cast<const QCVMHeaderSct*>( _bytes.data() );
+
+        _header._version = little32( header->_version );
+        _header._crc = little32( header->_crc );
+        _header._ofsStatements = little32( header->_ofsStatements );
+        _header._numStatements = little32( header->_numStatements );
+        _header._ofsGlobalVars = little32( header->_ofsGlobalVars );
+        _header._numGlobalVars = little32( header->_numGlobalVars );
+        _header._ofsFieldVars = little32( header->_ofsFieldVars );
+        _header._numFieldVars = little32( header->_numFieldVars );
+        _header._ofsFunctions = little32( header->_ofsFunctions );
+        _header._numFunctions = little32( header->_numFunctions );
+        _header._ofsStrings = little32( header->_ofsStrings );
+        _header._lenStrings = little32( header->_lenStrings );
+        _header._ofsGlobals = little32( header->_ofsGlobals );
+        _header._numGlobals = little32( header->_numGlobals );
+        _header._numEntityFields = little32( header->_numEntityFields );
+
+        if ( _header._version == d_progsVersionOld ) {
+            throw std::runtime_error( std::format( "progdata: progs.dat version {} is too old, expected {}",
+                                                   _header._version, d_progsVersionStandard ) );
+        }
+
+        if ( _header._version == d_progsVersionExtended ) {
+            throw std::runtime_error( std::format( "progdata: progs.dat version {} is too new, expected {}",
+                                                   _header._version, d_progsVersionStandard ) );
+        }
+
+        if ( _header._version != d_progsVersionStandard ) {
+            throw std::runtime_error( std::format( "progdata: unsupported progs.dat version {}, expected {}",
+                                                   _header._version, d_progsVersionStandard ) );
+        }
+
+        if ( _header._crc != d_progsCrc ) {
+            throw std::runtime_error(
+                std::format( "progdata: unsupported progs.dat CRC {}, expected {}", _header._crc, d_progsCrc ) );
+        }
+
+        if ( _header._numEntityFields == 0 ) {
+            throw std::runtime_error( "progdata: progs.dat declares no entity fields" );
+        }
+
+        if ( static_cast<size_t>( _header._numGlobals ) * sizeof( uint32_t ) < sizeof( globalvars_t ) ) {
+            throw std::runtime_error( "progdata: progs.dat global variables storage is smaller than globalvars_t" );
+        }
+
+        if ( static_cast<size_t>( _header._numEntityFields ) * sizeof( uint32_t ) < sizeof( entvars_t ) ) {
+            throw std::runtime_error( "progdata: progs.dat entity fields storage is smaller than entvars_t" );
+        }
+
+        if ( _header._lenStrings == 0 ) {
+            throw std::runtime_error( "progdata: progs.dat string storage is empty" );
+        }
+
+        if ( !rangeValid( _header._ofsStatements, _header._numStatements, sizeof( QCVMStatementSct ), _bytes.size() ) ||
+             !rangeValid( _header._ofsFunctions, _header._numFunctions, sizeof( QCVMFunctionSct ), _bytes.size() ) ||
+             !rangeValid( _header._ofsStrings, _header._lenStrings, sizeof( char ), _bytes.size() ) ||
+             !rangeValid( _header._ofsFieldVars, _header._numFieldVars, sizeof( QCVMVarSct ), _bytes.size() ) ||
+             !rangeValid( _header._ofsGlobalVars, _header._numGlobalVars, sizeof( QCVMVarSct ), _bytes.size() ) ||
+             !rangeValid( _header._ofsGlobals, _header._numGlobals, sizeof( QCVMGlobal ), _bytes.size() ) ) {
+            throw std::runtime_error( "progdata: progs.dat section range is out of bounds" );
+        }
+
+        auto* base = reinterpret_cast<uint8_t*>( _bytes.data() );
+
+        _statements = std::span<QCVMStatementSct>{ reinterpret_cast<QCVMStatementSct*>( base + _header._ofsStatements ),
+                                                   _header._numStatements };
+        _functions = std::span<QCVMFunctionSct>{ reinterpret_cast<QCVMFunctionSct*>( base + _header._ofsFunctions ),
+                                                 _header._numFunctions };
+        _strings = std::span<char>{ reinterpret_cast<char*>( base + _header._ofsStrings ), _header._lenStrings };
+        _fieldVars = std::span<QCVMVarSct>{ reinterpret_cast<QCVMVarSct*>( base + _header._ofsFieldVars ),
+                                            _header._numFieldVars };
+        _globalVars = std::span<QCVMVarSct>{ reinterpret_cast<QCVMVarSct*>( base + _header._ofsGlobalVars ),
+                                             _header._numGlobalVars };
+        _globals =
+            std::span<QCVMGlobal>{ reinterpret_cast<QCVMGlobal*>( base + _header._ofsGlobals ), _header._numGlobals };
+
+        for ( size_t i{}; i < _statements.size(); ++i ) {
+            _statements[i]._opcode = little16( _statements[i]._opcode );
+            _statements[i]._vars[0] =
+                static_cast<int16_t>( little16( static_cast<uint16_t>( _statements[i]._vars[0] ) ) );
+            _statements[i]._vars[1] =
+                static_cast<int16_t>( little16( static_cast<uint16_t>( _statements[i]._vars[1] ) ) );
+            _statements[i]._vars[2] =
+                static_cast<int16_t>( little16( static_cast<uint16_t>( _statements[i]._vars[2] ) ) );
+        }
+
+        for ( size_t i{}; i < _functions.size(); ++i ) {
+            _functions[i]._firstStatement =
+                static_cast<int32_t>( little32( static_cast<uint32_t>( _functions[i]._firstStatement ) ) );
+            _functions[i]._firstParm =
+                static_cast<int32_t>( little32( static_cast<uint32_t>( _functions[i]._firstParm ) ) );
+            _functions[i]._numLocals =
+                static_cast<int32_t>( little32( static_cast<uint32_t>( _functions[i]._numLocals ) ) );
+            _functions[i]._profile =
+                static_cast<int32_t>( little32( static_cast<uint32_t>( _functions[i]._profile ) ) );
+            _functions[i]._ofsName =
+                static_cast<int32_t>( little32( static_cast<uint32_t>( _functions[i]._ofsName ) ) );
+            _functions[i]._ofsFilename =
+                static_cast<int32_t>( little32( static_cast<uint32_t>( _functions[i]._ofsFilename ) ) );
+            _functions[i]._numParms =
+                static_cast<int32_t>( little32( static_cast<uint32_t>( _functions[i]._numParms ) ) );
+        }
+
+        for ( size_t i{}; i < _fieldVars.size(); ++i ) {
+            _fieldVars[i]._type = little16( _fieldVars[i]._type );
+            _fieldVars[i]._ofs = little16( _fieldVars[i]._ofs );
+            _fieldVars[i]._name = static_cast<int32_t>( little32( static_cast<uint32_t>( _fieldVars[i]._name ) ) );
+        }
+
+        for ( size_t i{}; i < _globalVars.size(); ++i ) {
+            _globalVars[i]._type = little16( _globalVars[i]._type );
+            _globalVars[i]._ofs = little16( _globalVars[i]._ofs );
+            _globalVars[i]._name = static_cast<int32_t>( little32( static_cast<uint32_t>( _globalVars[i]._name ) ) );
+        }
+
+        for ( size_t i{}; i < _globals.size(); ++i ) {
+            _globals[i]._ui = little32( _globals[i]._ui );
+        }
+
+        _globalsTyped = reinterpret_cast<globalvars_t*>( _globals.data() );
+    }
+
+    ProgData( const ProgData& rhs ) = delete;
+    ProgData( ProgData&& rhs ) = delete;
+
+    auto operator=( const ProgData& rhs ) -> ProgData& = delete;
+    auto operator=( ProgData&& rhs ) -> ProgData& = delete;
+
+    ~ProgData() = default;
+
+    auto header() const -> QCVMHeaderSct {
+        //
+        return _header;
+    }
+
+    auto bytes() const -> std::span<const std::byte> {
+        //
+        return _bytes;
+    }
+
+    auto statements() -> std::span<QCVMStatementSct> {
+        //
+        return _statements;
+    }
+
+    auto statements() const -> std::span<const QCVMStatementSct> {
+        //
+        return _statements;
+    }
+
+    auto functions() -> std::span<QCVMFunctionSct> {
+        //
+        return _functions;
+    }
+
+    auto functions() const -> std::span<const QCVMFunctionSct> {
+        //
+        return _functions;
+    }
+
+    auto strings() -> std::span<char> {
+        //
+        return _strings;
+    }
+
+    auto strings() const -> std::span<const char> {
+        //
+        return _strings;
+    }
+
+    auto fieldVars() -> std::span<QCVMVarSct> {
+        //
+        return _fieldVars;
+    }
+
+    auto fieldVars() const -> std::span<const QCVMVarSct> {
+        //
+        return _fieldVars;
+    }
+
+    auto globalVars() -> std::span<QCVMVarSct> {
+        //
+        return _globalVars;
+    }
+
+    auto globalVars() const -> std::span<const QCVMVarSct> {
+        //
+        return _globalVars;
+    }
+
+    auto globals() -> std::span<QCVMGlobal> {
+        //
+        return _globals;
+    }
+
+    auto globals() const -> std::span<const QCVMGlobal> {
+        //
+        return _globals;
+    }
+
+    auto globalsTyped() -> globalvars_t* {
+        //
+        return _globalsTyped;
+    }
+
+    auto globalsTyped() const -> const globalvars_t* {
+        //
+        return _globalsTyped;
+    }
+
+    auto numEntityFields() const -> uint32_t {
+        //
+        return _header._numEntityFields;
+    }
+
+    auto string( int32_t offset ) const -> std::optional<std::string_view> {
+        if ( offset < 0 || static_cast<size_t>( offset ) >= _strings.size() ) {
+            return std::nullopt;
+        }
+
+        const auto* begin = _strings.data() + offset;
+        const auto* end = _strings.data() + _strings.size();
+
+        const auto* terminator = std::find( begin, end, '\0' );
+        if ( terminator == end ) {
+            return std::nullopt;
+        }
+
+        return std::string_view{ begin, static_cast<size_t>( terminator - begin ) };
+    }
+
+    auto findStringOffset( std::string_view name ) const -> std::optional<int32_t> {
+        for ( size_t offset{}; offset < _strings.size(); ++offset ) {
+            if ( offset > 0 && _strings[offset - 1] != '\0' ) {
+                continue;
+            }
+
+            const auto candidate = string( static_cast<int32_t>( offset ) );
+            if ( candidate.has_value() && name == candidate.value() ) {
+                return static_cast<int32_t>( offset );
+            }
+        }
+
+        return std::nullopt;
+    }
+
+private:
+    static auto little16( uint16_t n ) -> uint16_t {
+        if constexpr ( std::endian::native == std::endian::big ) {
+            return std::byteswap( n );
+        } else {
+            return n;
+        }
+    }
+
+    static auto little32( uint32_t n ) -> uint32_t {
+        if constexpr ( std::endian::native == std::endian::big ) {
+            return std::byteswap( n );
+        } else {
+            return n;
+        }
+    }
+
+    static auto rangeValid( size_t offset, size_t count, size_t stride, size_t size ) -> bool {
+        if ( offset > size ) {
+            return false;
+        }
+
+        return count <= ( size - offset ) / stride;
+    }
+
+private:
+    std::vector<std::byte> _bytes{};
+
+    QCVMHeaderSct _header{};
+
+    std::span<QCVMStatementSct> _statements{};
+    std::span<QCVMFunctionSct> _functions{};
+    std::span<char> _strings{};
+    std::span<QCVMVarSct> _fieldVars{};
+    std::span<QCVMVarSct> _globalVars{};
+    std::span<QCVMGlobal> _globals{};
+
+    globalvars_t* _globalsTyped{};
+};
+
+}  // namespace tire
+// NOLINTEND(cppcoreguidelines-pro-type-union-access)

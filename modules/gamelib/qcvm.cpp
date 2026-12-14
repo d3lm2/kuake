@@ -6,17 +6,18 @@ module;
 
 #include <array>
 #include <vector>
-#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <memory>
+#include <span>
 
 #include "progdefs.h"
 
 export module gamelib : qcvm;
 
 import : entitiesdatablob;
+import : progdata;
 import : qcvmdef;
 
 namespace tire {
@@ -52,46 +53,7 @@ public:
     ~QCVM() = default;
 
     auto init() -> ResultCodesEnum {
-        if ( _progs.empty() || _progs.size() < sizeof( QCVMHeaderSct ) ) {
-            return ResultCodesEnum::QCVM_INVALID_PROGS;
-        }
-
-        const auto* header = reinterpret_cast<const QCVMHeaderSct*>( _progs.data() );
-
-        _header._version = little32( header->_version );
-        _header._crc = little32( header->_crc );
-        _header._ofsStatements = little32( header->_ofsStatements );
-        _header._numStatements = little32( header->_numStatements );
-        _header._ofsGlobalVars = little32( header->_ofsGlobalVars );
-        _header._numGlobalVars = little32( header->_numGlobalVars );
-        _header._ofsFieldVars = little32( header->_ofsFieldVars );
-        _header._numFieldVars = little32( header->_numFieldVars );
-        _header._ofsFunctions = little32( header->_ofsFunctions );
-        _header._numFunctions = little32( header->_numFunctions );
-        _header._ofsStrings = little32( header->_ofsStrings );
-        _header._lenStrings = little32( header->_lenStrings );
-        _header._ofsGlobals = little32( header->_ofsGlobals );
-        _header._numGlobals = little32( header->_numGlobals );
-        _header._numEntityFields = little32( header->_numEntityFields );
-
-        if ( _header._version == d_progsVersionOld ) {
-            return ResultCodesEnum::QCVM_UNSUPPORTED_VERSION;
-        } else if ( _header._version == d_progsVersionExtended ) {
-            return ResultCodesEnum::QCVM_UNSUPPORTED_VERSION;
-        } else if ( _header._version != d_progsVersionStandard ) {
-            return ResultCodesEnum::QCVM_INVALID_PROGS;
-        }
-
-        if ( !rangeValid( _header._ofsStatements, _header._numStatements, sizeof( QCVMStatementSct ), _progs.size() ) ||
-             !rangeValid( _header._ofsFunctions, _header._numFunctions, sizeof( QCVMFunctionSct ), _progs.size() ) ||
-             !rangeValid( _header._ofsStrings, _header._lenStrings, sizeof( char ), _progs.size() ) ||
-             !rangeValid( _header._ofsFieldVars, _header._numFieldVars, sizeof( QCVMVarSct ), _progs.size() ) ||
-             !rangeValid( _header._ofsGlobalVars, _header._numGlobalVars, sizeof( QCVMVarSct ), _progs.size() ) ||
-             !rangeValid( _header._ofsGlobals, _header._numGlobals, sizeof( QCVMGlobal ), _progs.size() ) ) {
-            return ResultCodesEnum::QCVM_INVALID_PROGS;
-        }
-
-        if ( _header._numEntityFields == 0 ) {
+        if ( !_progData ) {
             return ResultCodesEnum::QCVM_INVALID_PROGS;
         }
 
@@ -99,7 +61,7 @@ public:
             return ResultCodesEnum::QCVM_NO_ENTITIES;
         }
 
-        const auto requiredStride = _entitiesData->entityFieldOffset() + _header._numEntityFields * sizeof( uint32_t );
+        const auto requiredStride = _entitiesData->entityFieldOffset() + _progData->numEntityFields() * sizeof( uint32_t );
         if ( _entitiesData->entityStride() < requiredStride ) {
             return ResultCodesEnum::QCVM_INVALID_PROGS;
         }
@@ -116,72 +78,6 @@ public:
             _tempstringsPtr = _tempstrings;
             _lenTempstrings = 1;
         }
-
-        _numStatements = _header._numStatements;
-        _statements =
-            reinterpret_cast<QCVMStatementSct*>( reinterpret_cast<uint8_t*>( _progs.data() ) + _header._ofsStatements );
-
-        for ( size_t i{}; i < _numStatements; ++i ) {
-            _statements[i]._opcode = little16( _statements[i]._opcode );
-            _statements[i]._vars[0] =
-                static_cast<int16_t>( little16( static_cast<uint16_t>( _statements[i]._vars[0] ) ) );
-            _statements[i]._vars[1] =
-                static_cast<int16_t>( little16( static_cast<uint16_t>( _statements[i]._vars[1] ) ) );
-            _statements[i]._vars[2] =
-                static_cast<int16_t>( little16( static_cast<uint16_t>( _statements[i]._vars[2] ) ) );
-        }
-
-        _numFunctions = _header._numFunctions;
-        _functions = reinterpret_cast<QCVMFunctionSct*>( _progs.data() + _header._ofsFunctions );
-
-        for ( size_t i{}; i < _numFunctions; ++i ) {
-            _functions[i]._firstStatement =
-                static_cast<int32_t>( little32( static_cast<uint32_t>( _functions[i]._firstStatement ) ) );
-            _functions[i]._firstParm =
-                static_cast<int32_t>( little32( static_cast<uint32_t>( _functions[i]._firstParm ) ) );
-            _functions[i]._numLocals =
-                static_cast<int32_t>( little32( static_cast<uint32_t>( _functions[i]._numLocals ) ) );
-            _functions[i]._profile =
-                static_cast<int32_t>( little32( static_cast<uint32_t>( _functions[i]._profile ) ) );
-            _functions[i]._ofsName =
-                static_cast<int32_t>( little32( static_cast<uint32_t>( _functions[i]._ofsName ) ) );
-            _functions[i]._ofsFilename =
-                static_cast<int32_t>( little32( static_cast<uint32_t>( _functions[i]._ofsFilename ) ) );
-            _functions[i]._numParms =
-                static_cast<int32_t>( little32( static_cast<uint32_t>( _functions[i]._numParms ) ) );
-        }
-
-        _lenStrings = _header._lenStrings;
-        _strings = reinterpret_cast<char*>( _progs.data() + _header._ofsStrings );
-
-        _numFieldVars = _header._numFieldVars;
-        _fieldVars = reinterpret_cast<QCVMVarSct*>( _progs.data() + _header._ofsFieldVars );
-
-        for ( size_t i{}; i < _numFieldVars; ++i ) {
-            _fieldVars[i]._type = little16( _fieldVars[i]._type );
-            _fieldVars[i]._ofs = little16( _fieldVars[i]._ofs );
-            _fieldVars[i]._name = static_cast<int32_t>( little32( static_cast<uint32_t>( _fieldVars[i]._name ) ) );
-        }
-
-        _numGlobalVars = _header._numGlobalVars;
-        _globalVars = reinterpret_cast<QCVMVarSct*>( _progs.data() + _header._ofsGlobalVars );
-
-        for ( size_t i{}; i < _numGlobalVars; ++i ) {
-            _globalVars[i]._type = little16( _globalVars[i]._type );
-            _globalVars[i]._ofs = little16( _globalVars[i]._ofs );
-            _globalVars[i]._name = static_cast<int32_t>( little32( static_cast<uint32_t>( _globalVars[i]._name ) ) );
-        }
-
-        // Initialize raw globals vars blob.
-        _numGlobals = _header._numGlobals;
-        _globals = reinterpret_cast<QCVMGlobal*>( _progs.data() + _header._ofsGlobals );
-
-        for ( size_t i{}; i < _numGlobals; ++i ) {
-            _globals[i]._ui = little32( _globals[i]._ui );
-        }
-
-        // Typed pointer to vm global vars data blob.
-        _globalsTyped = reinterpret_cast<globalvars_t*>( _globals );
 
         _stackDepth = 0;
         _localStackUsed = 0;
@@ -203,29 +99,31 @@ public:
             return result;
         }
 
-        return setupFunction( &_functions[func] );
+        return setupFunction( &_progData->functions()[func] );
     }
 
     auto load( uint32_t functionIndex ) -> ResultCodesEnum {
-        if ( functionIndex == 0 || functionIndex >= _numFunctions ) {
+        if ( functionIndex == 0 || functionIndex >= _progData->functions().size() ) {
             return ResultCodesEnum::QCVM_INVALID_FUNCTION;
         }
 
-        const auto* function = &_functions[functionIndex];
+        const auto* function = &_progData->functions()[functionIndex];
         if ( function->_firstStatement < 1 ) {
             return ResultCodesEnum::QCVM_INVALID_FUNCTION;
         }
 
-        return setupFunction( &_functions[functionIndex] );
+        return setupFunction( &_progData->functions()[functionIndex] );
     }
 
     auto step() -> ResultCodesEnum {
         ++_currentStatementIndex;
 
-        _currentStatement = &_statements[_currentStatementIndex];
-        _eval[0] = reinterpret_cast<QCVMEval*>( &_globals[_currentStatement->_vars[0]] );
-        _eval[1] = reinterpret_cast<QCVMEval*>( &_globals[_currentStatement->_vars[1]] );
-        _eval[2] = reinterpret_cast<QCVMEval*>( &_globals[_currentStatement->_vars[2]] );
+        auto globals = _progData->globals();
+
+        _currentStatement = &_progData->statements()[_currentStatementIndex];
+        _eval[0] = reinterpret_cast<QCVMEval*>( &globals[_currentStatement->_vars[0]] );
+        _eval[1] = reinterpret_cast<QCVMEval*>( &globals[_currentStatement->_vars[1]] );
+        _eval[2] = reinterpret_cast<QCVMEval*>( &globals[_currentStatement->_vars[2]] );
 
         ++_xstack._function->_profile;
         _xstack._statement = _currentStatementIndex;
@@ -241,13 +139,13 @@ public:
             case OpcodeEnum::OPCODE_CALL6:
             case OpcodeEnum::OPCODE_CALL7:
             case OpcodeEnum::OPCODE_CALL8: {
-                if ( _eval[0]->_func < 1 || static_cast<size_t>( _eval[0]->_func ) >= _numFunctions ) {
+                if ( _eval[0]->_func < 1 || static_cast<size_t>( _eval[0]->_func ) >= _progData->functions().size() ) {
                     return ResultCodesEnum::QCVM_INVALID_FUNCTION;
                 }
 
                 _currentArgc = static_cast<int32_t>( opcode ) - static_cast<int32_t>( OpcodeEnum::OPCODE_CALL0 );
 
-                _nextFunction = &_functions[_eval[0]->_func];
+                _nextFunction = &_progData->functions()[_eval[0]->_func];
 
                 if ( _nextFunction->_firstStatement < 1 ) {
                     return ResultCodesEnum::QCVM_BUILTIN_CALL;
@@ -263,9 +161,9 @@ public:
 
             case OpcodeEnum::OPCODE_RETURN:
             case OpcodeEnum::OPCODE_DONE: {
-                _globals[d_ofsReturn] = _globals[_currentStatement->_vars[0]];
-                _globals[d_ofsReturn + 1] = _globals[_currentStatement->_vars[0] + 1];
-                _globals[d_ofsReturn + 2] = _globals[_currentStatement->_vars[0] + 2];
+                globals[d_ofsReturn] = globals[_currentStatement->_vars[0]];
+                globals[d_ofsReturn + 1] = globals[_currentStatement->_vars[0] + 1];
+                globals[d_ofsReturn + 2] = globals[_currentStatement->_vars[0] + 2];
 
                 const auto result = closeFunction();
                 if ( result != ResultCodesEnum::QCVM_OK ) {
@@ -477,7 +375,7 @@ public:
             }
 
             case OpcodeEnum::OPCODE_NOT_S: {
-                _eval[2]->_f = !_eval[0]->_s || !_strings[_eval[0]->_s];
+                _eval[2]->_f = !_eval[0]->_s || !_progData->strings()[_eval[0]->_s];
                 break;
             }
 
@@ -582,9 +480,10 @@ public:
             _tempstringsPtr = _tempstrings + 1;
         }
 
-        _globals[d_ofsReturn]._i = -1 * static_cast<int32_t>( _tempstringsPtr - _tempstrings );
-        _globals[d_ofsReturn + 1]._i = 0;
-        _globals[d_ofsReturn + 2]._i = 0;
+        auto globals = _progData->globals();
+        globals[d_ofsReturn]._i = -1 * static_cast<int32_t>( _tempstringsPtr - _tempstrings );
+        globals[d_ofsReturn + 1]._i = 0;
+        globals[d_ofsReturn + 2]._i = 0;
 
         while ( *s != '\0' && _tempstringsPtr < tempstringsEnd ) {
             *_tempstringsPtr++ = *s++;
@@ -596,25 +495,28 @@ public:
     }
 
     auto returnFloat( float f ) -> ResultCodesEnum {
-        _globals[d_ofsReturn]._f = f;
-        _globals[d_ofsReturn + 1]._f = 0;
-        _globals[d_ofsReturn + 2]._f = 0;
+        auto globals = _progData->globals();
+        globals[d_ofsReturn]._f = f;
+        globals[d_ofsReturn + 1]._f = 0;
+        globals[d_ofsReturn + 2]._f = 0;
 
         return ResultCodesEnum::QCVM_OK;
     }
 
     auto returnVector( float x, float y, float z ) -> ResultCodesEnum {
-        _globals[d_ofsReturn]._f = x;
-        _globals[d_ofsReturn + 1]._f = y;
-        _globals[d_ofsReturn + 2]._f = z;
+        auto globals = _progData->globals();
+        globals[d_ofsReturn]._f = x;
+        globals[d_ofsReturn + 1]._f = y;
+        globals[d_ofsReturn + 2]._f = z;
 
         return ResultCodesEnum::QCVM_OK;
     }
 
     auto returnEntity( uint32_t e ) -> ResultCodesEnum {
-        _globals[d_ofsReturn]._ui = e;
-        _globals[d_ofsReturn + 1]._ui = 0;
-        _globals[d_ofsReturn + 2]._ui = 0;
+        auto globals = _progData->globals();
+        globals[d_ofsReturn]._ui = e;
+        globals[d_ofsReturn + 1]._ui = 0;
+        globals[d_ofsReturn + 2]._ui = 0;
 
         return ResultCodesEnum::QCVM_OK;
     }
@@ -629,23 +531,25 @@ public:
 
     auto getReturnFloat( float* f ) -> ResultCodesEnum {
         if ( f ) {
-            *f = _globals[d_ofsReturn]._f;
+            *f = _progData->globals()[d_ofsReturn]._f;
         }
 
         return ResultCodesEnum::QCVM_OK;
     }
 
     auto getReturnVector( float* x, float* y, float* z ) -> ResultCodesEnum {
+        auto globals = _progData->globals();
+
         if ( x ) {
-            *x = _globals[d_ofsReturn]._f;
+            *x = globals[d_ofsReturn]._f;
         }
 
         if ( y ) {
-            *y = _globals[d_ofsReturn + 1]._f;
+            *y = globals[d_ofsReturn + 1]._f;
         }
 
         if ( z ) {
-            *z = _globals[d_ofsReturn + 2]._f;
+            *z = globals[d_ofsReturn + 2]._f;
         }
 
         return ResultCodesEnum::QCVM_OK;
@@ -653,7 +557,7 @@ public:
 
     auto getReturnInt( int32_t* i ) -> ResultCodesEnum {
         if ( i ) {
-            *i = _globals[d_ofsReturn]._i;
+            *i = _progData->globals()[d_ofsReturn]._i;
         }
 
         return ResultCodesEnum::QCVM_OK;
@@ -661,7 +565,7 @@ public:
 
     auto getReturnEntity( uint32_t* e ) -> ResultCodesEnum {
         if ( e ) {
-            *e = _globals[d_ofsReturn]._ui;
+            *e = _progData->globals()[d_ofsReturn]._ui;
         }
 
         return ResultCodesEnum::QCVM_OK;
@@ -673,7 +577,7 @@ public:
         }
 
         if ( s ) {
-            *s = stringFromOffset( _globals[d_ofsParm0 + ( i * 3 )]._i );
+            *s = stringFromOffset( _progData->globals()[d_ofsParm0 + ( i * 3 )]._i );
         }
 
         return ResultCodesEnum::QCVM_OK;
@@ -685,7 +589,7 @@ public:
         }
 
         if ( f ) {
-            *f = _globals[d_ofsParm0 + ( i * 3 )]._f;
+            *f = _progData->globals()[d_ofsParm0 + ( i * 3 )]._f;
         }
 
         return ResultCodesEnum::QCVM_OK;
@@ -697,7 +601,7 @@ public:
         }
 
         if ( n ) {
-            *n = _globals[d_ofsParm0 + ( i * 3 )]._i;
+            *n = _progData->globals()[d_ofsParm0 + ( i * 3 )]._i;
         }
 
         return ResultCodesEnum::QCVM_OK;
@@ -708,16 +612,18 @@ public:
             return ResultCodesEnum::QCVM_ARGUMENT_OUT_OF_RANGE;
         }
 
+        auto globals = _progData->globals();
+
         if ( x ) {
-            *x = _globals[d_ofsParm0 + ( i * 3 ) + 0]._f;
+            *x = globals[d_ofsParm0 + ( i * 3 ) + 0]._f;
         }
 
         if ( y ) {
-            *y = _globals[d_ofsParm0 + ( i * 3 ) + 1]._f;
+            *y = globals[d_ofsParm0 + ( i * 3 ) + 1]._f;
         }
 
         if ( z ) {
-            *z = _globals[d_ofsParm0 + ( i * 3 ) + 2]._f;
+            *z = globals[d_ofsParm0 + ( i * 3 ) + 2]._f;
         }
 
         return ResultCodesEnum::QCVM_OK;
@@ -729,7 +635,7 @@ public:
         }
 
         if ( e ) {
-            *e = _globals[d_ofsParm0 + ( i * 3 )]._ui;
+            *e = _progData->globals()[d_ofsParm0 + ( i * 3 )]._ui;
         }
 
         return ResultCodesEnum::QCVM_OK;
@@ -744,49 +650,17 @@ public:
             }
 
             return &_tempstrings[s];
-        } else {
-            if ( s >= static_cast<int32_t>( _lenStrings ) ) {
-                return &_strings[0];
-            }
-
-            return &_strings[s];
         }
+
+        const auto string = _progData->string( s );
+        if ( !string.has_value() ) {
+            return _progData->strings().data();
+        }
+
+        return string.value().data();
     }
 
 private:
-    static auto little16( uint16_t n ) -> uint16_t {
-        if constexpr ( std::endian::native == std::endian::big ) {
-            return std::byteswap( n );
-        } else {
-            return n;
-        }
-    }
-
-    static auto little32( uint32_t n ) -> uint32_t {
-        if constexpr ( std::endian::native == std::endian::big ) {
-            return std::byteswap( n );
-        } else {
-            return n;
-        }
-    }
-
-    static auto littleFloat( float f ) -> float {
-        if constexpr ( std::endian::native == std::endian::big ) {
-            const auto n = little32( std::bit_cast<uint32_t>( f ) );
-            return std::bit_cast<float>( n );
-        } else {
-            return f;
-        }
-    }
-
-    static auto rangeValid( size_t offset, size_t count, size_t stride, size_t size ) -> bool {
-        if ( offset > size ) {
-            return false;
-        }
-
-        return count <= ( size - offset ) / stride;
-    }
-
     auto executeProgram() -> ResultCodesEnum {
         while ( true ) {
             auto result = step();
@@ -852,8 +726,8 @@ private:
             return ResultCodesEnum::QCVM_NULL_POINTER;
         }
 
-        for ( size_t i{}; i < _numFunctions; ++i ) {
-            if ( std::strcmp( name, stringFromOffset( _functions[i]._ofsName ) ) == 0 ) {
+        for ( size_t i{}; i < _progData->functions().size(); ++i ) {
+            if ( std::strcmp( name, stringFromOffset( _progData->functions()[i]._ofsName ) ) == 0 ) {
                 if ( out ) {
                     *out = static_cast<uint32_t>( i );
                 }
@@ -880,15 +754,17 @@ private:
             return ResultCodesEnum::QCVM_STACK_OVERFLOW;
         }
 
+        auto globals = _progData->globals();
+
         for ( int32_t i{}; i < func->_numLocals; ++i ) {
-            _localStack[_localStackUsed + i] = _globals[func->_firstParm + i]._i;
+            _localStack[_localStackUsed + i] = globals[func->_firstParm + i]._i;
         }
         _localStackUsed += func->_numLocals;
 
         auto p = func->_firstParm;
         for ( int32_t i{}; i < func->_numParms; ++i ) {
             for ( int32_t x{}; x < func->_parmSizes[i]; ++x ) {
-                _globals[p]._i = _globals[d_ofsParm0 + i * 3 + x]._i;
+                globals[p]._i = globals[d_ofsParm0 + i * 3 + x]._i;
                 ++p;
             }
         }
@@ -912,8 +788,10 @@ private:
             return ResultCodesEnum::QCVM_STACK_UNDERFLOW;
         }
 
+        auto globals = _progData->globals();
+
         for ( int32_t i{}; i < numLocals; ++i ) {
-            _globals[_xstack._function->_firstParm + i]._i = _localStack[_localStackUsed + i];
+            globals[_xstack._function->_firstParm + i]._i = _localStack[_localStackUsed + i];
         }
 
         --_stackDepth;
@@ -939,7 +817,8 @@ public:
     //
 
 public:
-    std::vector<std::byte> _progs{};
+    // Progs data blob shared with the game.
+    std::shared_ptr<ProgData> _progData{};
 
     // Entities data blob shared with the game.
     std::shared_ptr<EntitiesDataBlob> _entitiesData{};
@@ -954,35 +833,6 @@ public:
 
     size_t _lenTempstrings{};
     char* _tempstrings{};
-
-    QCVMHeaderSct _header{};
-
-    size_t _numStatements{};
-    QCVMStatementSct* _statements{};
-
-    size_t _numFunctions{};
-    QCVMFunctionSct* _functions{};
-
-    size_t _lenStrings{};
-    char* _strings{};
-
-    size_t _numFieldVars{};
-    QCVMVarSct* _fieldVars{};
-
-    size_t _numGlobalVars{};
-    QCVMVarSct* _globalVars{};
-
-    size_t _numGlobals{};
-    QCVMGlobal* _globals{};
-    // Same as _globls but casted to typed struct
-    // for ease fields acces. Same as `pr_global_struct`.
-    // qcvm_s {
-    // ...
-    // float			*globals;	/* same as pr_global_struct */
-    // ...
-    // }
-    // globalvars_t
-    globalvars_t* _globalsTyped{};
 
     std::array<QCVMStackSct, d_qcvmStackDepth> _stack{};
     int32_t _stackDepth{};

@@ -200,10 +200,6 @@ export union QCVMEval {
 export constexpr auto d_qcvmStackDepth = int32_t{ 32 };
 export constexpr auto d_qcvmLocalStackDepth = int32_t{ 2048 };
 
-constexpr auto d_progsVersionOld = uint32_t{ 3 };
-constexpr auto d_progsVersionStandard = uint32_t{ 6 };
-constexpr auto d_progsVersionExtended = uint32_t{ 7 };
-
 constexpr auto d_ofsNull = int32_t{ 0 };
 constexpr auto d_ofsReturn = int32_t{ 1 };
 constexpr auto d_ofsParm0 = int32_t{ 4 };
