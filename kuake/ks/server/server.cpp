@@ -49,12 +49,7 @@ export struct KuakeServer final {
             throw std::runtime_error( std::format( "ks: no info_player_start found in {}", sproto::d_defaultMap ) );
         }
 
-        // One spawn per server process: the session swap on re-accept keeps
-        // the same world and player state for now.
-        _playerState = playerSpawn( spot.value() );
-
-        log::info( "ks: spawned player at ({:.1f}, {:.1f}, {:.1f}), yaw {:.1f}", _playerState._origin[0],
-                   _playerState._origin[1], _playerState._origin[2], _playerState._viewAngles[1] );
+        log::info( "ks: QC world loaded for {}", sproto::d_defaultMap );
     }
 
     ~KuakeServer() = default;
@@ -66,7 +61,9 @@ private:
 
     auto checkKeepAlive() -> void;
 
-    auto handleMessage( std::span<std::byte> payload, float tickDt ) -> void;
+    auto advanceGame( float tickDt ) -> void;
+
+    auto handleMessage( std::span<std::byte> payload ) -> void;
 
     // Server side of the signon plane. Handles a signon request regardless
     // of the current state. A short payload or an unknown code is logged and
@@ -83,6 +80,19 @@ private:
         if ( *code == sproto::d_sigonSpawnMe ) {
             log::info( "ks: signon spawn-me request received" );
 
+            const auto firstSpawn = _signonState != sproto::SignonEnum::SPAWNED;
+            if ( firstSpawn ) {
+                const auto result = _level->spawnPlayer();
+                if ( result != ResultCodesEnum::QCVM_OK ) {
+                    log::error( "ks: QC player spawn failed: {}", resultString( result ) );
+                    _isRun = false;
+                    return;
+                }
+
+                _signonState = sproto::SignonEnum::SPAWNED;
+                _playerState = _level->playerState();
+            }
+
             // Build signon spawn accepted reply: [SIGNON][SPAWN_ACCEPTED]
             _sendBuffer.flush();
 
@@ -95,9 +105,14 @@ private:
                 log::warning( "ks: signon accept send failed: {}", uvStatusString( sendStatus ) );
             }
 
-            _signonState = sproto::SignonEnum::SPAWNED;
+            if ( firstSpawn ) {
+                sendSnapshot( _lastMoveSequence );
+                _level->completeInitialSnapshot();
+            }
 
-            log::info( "ks: signon done, client spawned" );
+            log::info( "ks: signon done, client spawned at ({:.1f}, {:.1f}, {:.1f}), yaw {:.1f}",
+                       _playerState._origin[0], _playerState._origin[1], _playerState._origin[2],
+                       _playerState._viewAngles[1] );
 
             return;
         }
@@ -112,7 +127,7 @@ private:
         log::warning( "ks: unexpected signon request code, dropped" );
     }
 
-    auto respond( std::span<std::byte> payload, float tickDt ) -> void {
+    auto respond( std::span<std::byte> payload ) -> void {
         // DEAR AGENT: Do not touch this.
         // if ( payload.empty() ) {
         //     return std::unexpected( ParseError::InsufficientData );
@@ -151,27 +166,8 @@ private:
                     break;
                 }
 
-                // One physics step per received MOVE with the measured
-                // tick dt, never the inter-MOVE interval.
-                playerApplyUserCmd( _playerState, *cmd, tickDt, _level->worldHull() );
-
-                const auto snapshot = sproto::SnapshotSct{
-                    ._origin = { _playerState._origin[0], _playerState._origin[1], _playerState._origin[2] },
-                    ._velocity = { _playerState._velocity[0], _playerState._velocity[1], _playerState._velocity[2] },
-                    ._viewAngles = { _playerState._viewAngles[0], _playerState._viewAngles[1],
-                                     _playerState._viewAngles[2] },
-                    ._sequence = cmd->_sequence,
-                    ._serverTime = static_cast<float>( Time::sysDoubleTime() ) };
-
-                const auto snapshotPayload = sproto::encodeSnapshot( snapshot );
-
-                const auto sendStatus = _session.trySend( snapshotPayload );
-
-                // A UVStatus::ERROR_NOT_CONNECTED send is silent, there is no client between
-                // accepts; any other failure warns.
-                if ( sendStatus != UVStatus::OK && sendStatus != UVStatus::ERROR_NOT_CONNECTED ) {
-                    log::warning( "ks: snapshot send failed: {}", uvStatusString( sendStatus ) );
-                }
+                _level->submitUserCmd( *cmd );
+                _lastMoveSequence = cmd->_sequence;
 
                 break;
             }
@@ -179,6 +175,22 @@ private:
             default: {
                 break;
             }
+        }
+    }
+
+    auto sendSnapshot( uint32_t sequence ) -> void {
+        const auto snapshot = sproto::SnapshotSct{
+            ._origin = { _playerState._origin[0], _playerState._origin[1], _playerState._origin[2] },
+            ._velocity = { _playerState._velocity[0], _playerState._velocity[1], _playerState._velocity[2] },
+            ._viewAngles = { _playerState._viewAngles[0], _playerState._viewAngles[1], _playerState._viewAngles[2] },
+            ._sequence = sequence,
+            ._serverTime = static_cast<float>( Time::sysDoubleTime() ) };
+
+        const auto snapshotPayload = sproto::encodeSnapshot( snapshot );
+        const auto sendStatus = _session.trySend( snapshotPayload );
+
+        if ( sendStatus != UVStatus::OK && sendStatus != UVStatus::ERROR_NOT_CONNECTED ) {
+            log::warning( "ks: snapshot send failed: {}", uvStatusString( sendStatus ) );
         }
     }
 
@@ -252,9 +264,9 @@ private:
     // keepalive timeout.
     double _lastKeepaliveReceivedTime{};
 
-    // Authoritative player state for the single accepted client, advanced
-    // by one physics step per received MOVE.
+    // Cached DTO of the player edict used only by the snapshot encoder.
     PlayerStateSct _playerState{};
+    uint32_t _lastMoveSequence{};
 
     // Time reading of the previous loop iteration, the base for the
     // measured tick dt fed to the physics step.

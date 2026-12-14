@@ -11,6 +11,8 @@ import io;
 import protocol;
 import level;
 import log;
+import time;
+import gamelib;
 
 import : server;
 
@@ -61,7 +63,11 @@ auto KuakeServer::loop() -> int {
                 break;
             }
 
-            handleMessage( message._payload, static_cast<float>( tickDt ) );
+            handleMessage( message._payload );
+        }
+
+        if ( _isRun && _signonState == sproto::SignonEnum::SPAWNED ) {
+            advanceGame( static_cast<float>( tickDt ) );
         }
 
         checkSessionError();
@@ -72,6 +78,18 @@ auto KuakeServer::loop() -> int {
     }
 
     return 0;
+}
+
+auto KuakeServer::advanceGame( float tickDt ) -> void {
+    const auto result = _level->runFrame( tickDt );
+    if ( result != ResultCodesEnum::QCVM_OK ) {
+        log::error( "ks: QC frame failed: {}", resultString( result ) );
+        _isRun = false;
+        return;
+    }
+
+    _playerState = _level->playerState();
+    sendSnapshot( _lastMoveSequence );
 }
 
 auto KuakeServer::checkSessionError() -> void {
@@ -96,7 +114,7 @@ auto KuakeServer::checkKeepAlive() -> void {
 // fresh signon request is handled regardless of the state, because a
 // status poll can miss a fast disconnect and re-accept swap between
 // ticks.
-auto KuakeServer::handleMessage( std::span<std::byte> payload, float tickDt ) -> void {
+auto KuakeServer::handleMessage( std::span<std::byte> payload ) -> void {
     if ( payload.empty() ) {
         log::warning( "ks: empty message, dropped" );
 
@@ -112,7 +130,7 @@ auto KuakeServer::handleMessage( std::span<std::byte> payload, float tickDt ) ->
     }
 
     if ( _signonState == sproto::SignonEnum::SPAWNED ) {
-        respond( payload, tickDt );
+        respond( payload );
 
         return;
     }

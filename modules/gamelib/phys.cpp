@@ -413,6 +413,23 @@ export auto playerCategorizePosition( PlayerStateSct& state, const HullSct& hull
     state._origin[2] = trace._endPos[2];
 }
 
+export auto playerPhysicsClient( PlayerStateSct& state, float dt, const HullSct& hull ) -> void {
+    playerCheckVelocity( state );
+
+    if ( !state._onground ) {
+        state._velocity[2] -= d_gravity * dt;
+    }
+
+    if ( state._onground ) {
+        state._velocity[2] = 0.0f;
+        stepSlideMove( state, hull, true, dt );
+    } else {
+        stepSlideMove( state, hull, false, dt );
+    }
+
+    playerCategorizePosition( state, hull );
+}
+
 // Master pipeline: SV_ClientThink + QW pmove order.
 export auto playerApplyUserCmd( PlayerStateSct& state, const sproto::UserCmdSct& cmd, float dt, const HullSct& hull )
     -> void {

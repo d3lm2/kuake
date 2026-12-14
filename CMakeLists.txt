@@ -79,10 +79,11 @@ kuake_module(io       BASE_DIR modules
 )
 
 kuake_module(gamelib     BASE_DIR modules
-                      DEPS log
-                      algebra
-                      protocol
-                      bsp
+                       DEPS log
+                       algebra
+                       protocol
+                       bsp
+                       engcontrol
 )
 
 kuake_module(image         BASE_DIR modules

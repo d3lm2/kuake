@@ -29,6 +29,10 @@ export auto resultString( int32_t r ) -> const char* {
     return d_resultStrings[static_cast<size_t>( r )];
 }
 
+export auto resultString( ResultCodesEnum r ) -> const char* {
+    return resultString( static_cast<int32_t>( r ) );
+}
+
 // ============================================================================
 // ============== QCVM ========================================================
 // ============================================================================
@@ -46,7 +50,7 @@ public:
     ~QCVM() = default;
 
     auto init() -> ResultCodesEnum {
-        if ( !_progs || !_lenProgs ) {
+        if ( !_progs || _lenProgs < sizeof( QCVMHeaderSct ) ) {
             return ResultCodesEnum::QCVM_INVALID_PROGS;
         }
 
@@ -76,7 +80,29 @@ public:
             return ResultCodesEnum::QCVM_INVALID_PROGS;
         }
 
-        if ( !_entities ) {
+        if ( !rangeValid( _header._ofsStatements, _header._numStatements, sizeof( QCVMStatementSct ), _lenProgs ) ||
+             !rangeValid( _header._ofsFunctions, _header._numFunctions, sizeof( QCVMFunctionSct ), _lenProgs ) ||
+             !rangeValid( _header._ofsStrings, _header._lenStrings, sizeof( char ), _lenProgs ) ||
+             !rangeValid( _header._ofsFieldVars, _header._numFieldVars, sizeof( QCVMVarSct ), _lenProgs ) ||
+             !rangeValid( _header._ofsGlobalVars, _header._numGlobalVars, sizeof( QCVMVarSct ), _lenProgs ) ||
+             !rangeValid( _header._ofsGlobals, _header._numGlobals, sizeof( QCVMGlobal ), _lenProgs ) ) {
+            return ResultCodesEnum::QCVM_INVALID_PROGS;
+        }
+
+        if ( _header._numEntityFields == 0 ) {
+            return ResultCodesEnum::QCVM_INVALID_PROGS;
+        }
+
+        if ( _entityStride == 0 ) {
+            _entityStride = _header._numEntityFields * sizeof( uint32_t );
+        }
+
+        const auto requiredStride = _entityFieldOffset + _header._numEntityFields * sizeof( uint32_t );
+        if ( _entityStride < requiredStride ) {
+            return ResultCodesEnum::QCVM_INVALID_PROGS;
+        }
+
+        if ( !_entities || _lenEntities < _entityStride ) {
             return ResultCodesEnum::QCVM_NO_ENTITIES;
         }
 
@@ -153,7 +179,7 @@ public:
         }
 
         // Typed pointer to vm global vars data blob.
-        _globalsTyped = reinterpret_cast<globalvars_t*>( &_globals );
+        _globalsTyped = reinterpret_cast<globalvars_t*>( _globals );
 
         _stackDepth = 0;
         _localStackUsed = 0;
@@ -165,7 +191,7 @@ public:
     }
 
     auto queryEntityInfo( size_t* numFields, size_t* size ) -> ResultCodesEnum {
-        if ( !_progs ) {
+        if ( !_progs || _lenProgs < sizeof( QCVMHeaderSct ) ) {
             return ResultCodesEnum::QCVM_INVALID_PROGS;
         }
 
@@ -196,6 +222,19 @@ public:
         return setupFunction( &_functions[func] );
     }
 
+    auto load( uint32_t functionIndex ) -> ResultCodesEnum {
+        if ( functionIndex == 0 || functionIndex >= _numFunctions ) {
+            return ResultCodesEnum::QCVM_INVALID_FUNCTION;
+        }
+
+        const auto* function = &_functions[functionIndex];
+        if ( function->_firstStatement < 1 ) {
+            return ResultCodesEnum::QCVM_INVALID_FUNCTION;
+        }
+
+        return setupFunction( &_functions[functionIndex] );
+    }
+
     auto step() -> ResultCodesEnum {
         ++_currentStatementIndex;
 
@@ -218,7 +257,7 @@ public:
             case OpcodeEnum::OPCODE_CALL6:
             case OpcodeEnum::OPCODE_CALL7:
             case OpcodeEnum::OPCODE_CALL8: {
-                if ( _eval[0]->_func < 1 ) {
+                if ( _eval[0]->_func < 1 || static_cast<size_t>( _eval[0]->_func ) >= _numFunctions ) {
                     return ResultCodesEnum::QCVM_INVALID_FUNCTION;
                 }
 
@@ -230,8 +269,7 @@ public:
                     return ResultCodesEnum::QCVM_BUILTIN_CALL;
                 }
 
-                const auto result = static_cast<ResultCodesEnum>(
-                    static_cast<int32_t>( setupFunction( _nextFunction ) != ResultCodesEnum::QCVM_OK ) );
+                const auto result = setupFunction( _nextFunction );
                 if ( result != ResultCodesEnum::QCVM_OK ) {
                     return result;
                 }
@@ -349,8 +387,7 @@ public:
             }
 
             case OpcodeEnum::OPCODE_NE_S: {
-                _eval[2]->_f = static_cast<float>(
-                    std::strcmp( stringFromOffset( _eval[0]->_s ), stringFromOffset( _eval[1]->_s ) ) );
+                _eval[2]->_f = std::strcmp( stringFromOffset( _eval[0]->_s ), stringFromOffset( _eval[1]->_s ) ) != 0;
                 break;
             }
 
@@ -528,72 +565,23 @@ public:
 
         _exitDepth = _stackDepth;
 
-        auto result = load( name );
+        const auto result = load( name );
         if ( result != ResultCodesEnum::QCVM_OK ) {
             return result;
         }
 
-        result = ResultCodesEnum::QCVM_OK;
-        auto running = true;
-        while ( running ) {
-            result = step();
+        return executeProgram();
+    }
 
-            switch ( result ) {
-                case ResultCodesEnum::QCVM_OK: {
-                    break;
-                }
+    auto run( uint32_t functionIndex ) -> ResultCodesEnum {
+        _exitDepth = _stackDepth;
 
-                case ResultCodesEnum::QCVM_BUILTIN_CALL: {
-                    if ( _nextFunction->_firstStatement == 0 ) {
-                        const char* builtinName = stringFromOffset( _nextFunction->_ofsName );
-
-                        for ( size_t i{}; i < _numBuiltins; ++i ) {
-                            if ( std::strcmp( builtinName, _builtins[i]._name ) == 0 ) {
-                                _builtins[i]._func( this, _builtins[i]._user );
-                                _nextFunction->_firstStatement = -1 * static_cast<int32_t>( i + 1 );
-                                result = ResultCodesEnum::QCVM_OK;
-                                break;
-                            }
-                        }
-                    } else if ( _nextFunction->_firstStatement < 0 ) {
-                        const auto builtin = ( -1 * _nextFunction->_firstStatement ) - 1;
-
-                        if ( builtin < 0 || builtin >= static_cast<int32_t>( _numBuiltins ) ) {
-                            result = ResultCodesEnum::QCVM_BUILTIN_NOT_FOUND;
-                        } else {
-                            _builtins[builtin]._func( this, _builtins[builtin]._user );
-                            result = ResultCodesEnum::QCVM_OK;
-                        }
-                    }
-
-                    if ( result != ResultCodesEnum::QCVM_OK ) {
-                        return result;
-                    } else {
-                        break;
-                    }
-                }
-
-                case ResultCodesEnum::QCVM_STATE_CALL: {
-                    if ( _stateCallback ) {
-                        result = _stateCallback( this, _eval[0]->_f, _eval[1]->_func, _stateCallbackUser );
-                        if ( result != ResultCodesEnum::QCVM_OK ) {
-                            return result;
-                        }
-                    }
-                    break;
-                }
-
-                case ResultCodesEnum::QCVM_EXECUTION_FINISHED: {
-                    return ResultCodesEnum::QCVM_OK;
-                }
-
-                default: {
-                    return result;
-                }
-            }
+        const auto result = load( functionIndex );
+        if ( result != ResultCodesEnum::QCVM_OK ) {
+            return result;
         }
 
-        return result;
+        return executeProgram();
     }
 
     auto returnString( const char* s ) -> ResultCodesEnum {
@@ -805,6 +793,74 @@ private:
         }
     }
 
+    static auto rangeValid( size_t offset, size_t count, size_t stride, size_t size ) -> bool {
+        if ( offset > size ) {
+            return false;
+        }
+
+        return count <= ( size - offset ) / stride;
+    }
+
+    auto executeProgram() -> ResultCodesEnum {
+        while ( true ) {
+            auto result = step();
+
+            switch ( result ) {
+                case ResultCodesEnum::QCVM_OK: {
+                    break;
+                }
+
+                case ResultCodesEnum::QCVM_BUILTIN_CALL: {
+                    if ( _nextFunction->_firstStatement == 0 ) {
+                        const char* builtinName = stringFromOffset( _nextFunction->_ofsName );
+                        result = ResultCodesEnum::QCVM_BUILTIN_NOT_FOUND;
+
+                        for ( size_t i{}; i < _numBuiltins; ++i ) {
+                            if ( std::strcmp( builtinName, _builtins[i]._name ) == 0 ) {
+                                result = _builtins[i]._func( this, _builtins[i]._user );
+                                if ( result == ResultCodesEnum::QCVM_OK ) {
+                                    _nextFunction->_firstStatement = -1 * static_cast<int32_t>( i + 1 );
+                                }
+                                break;
+                            }
+                        }
+                    } else if ( _nextFunction->_firstStatement < 0 ) {
+                        const auto builtin = ( -1 * _nextFunction->_firstStatement ) - 1;
+
+                        if ( builtin < 0 || builtin >= static_cast<int32_t>( _numBuiltins ) ) {
+                            result = ResultCodesEnum::QCVM_BUILTIN_NOT_FOUND;
+                        } else {
+                            result = _builtins[builtin]._func( this, _builtins[builtin]._user );
+                        }
+                    }
+
+                    if ( result != ResultCodesEnum::QCVM_OK ) {
+                        return result;
+                    }
+                    break;
+                }
+
+                case ResultCodesEnum::QCVM_STATE_CALL: {
+                    if ( _stateCallback ) {
+                        result = _stateCallback( this, _eval[0]->_f, _eval[1]->_func, _stateCallbackUser );
+                        if ( result != ResultCodesEnum::QCVM_OK ) {
+                            return result;
+                        }
+                    }
+                    break;
+                }
+
+                case ResultCodesEnum::QCVM_EXECUTION_FINISHED: {
+                    return ResultCodesEnum::QCVM_OK;
+                }
+
+                default: {
+                    return result;
+                }
+            }
+        }
+    }
+
     auto findFunction( const char* name, uint32_t* out ) -> ResultCodesEnum {
         if ( !name ) {
             return ResultCodesEnum::QCVM_NULL_POINTER;
@@ -827,9 +883,14 @@ private:
             return ResultCodesEnum::QCVM_NULL_POINTER;
         }
 
+        if ( _stackDepth < 0 || static_cast<size_t>( _stackDepth ) >= _stack.size() ) {
+            return ResultCodesEnum::QCVM_STACK_OVERFLOW;
+        }
+
         _stack[_stackDepth] = _xstack;
         ++_stackDepth;
-        if ( _stackDepth >= d_qcvmStackDepth ) {
+
+        if ( func->_numLocals < 0 || func->_numLocals > d_qcvmLocalStackDepth - _localStackUsed ) {
             return ResultCodesEnum::QCVM_STACK_OVERFLOW;
         }
 
@@ -877,7 +938,8 @@ private:
     }
 
     auto fieldPointer( uint32_t e, int32_t o ) -> uint32_t* {
-        return &( reinterpret_cast<uint32_t*>( _entities ) + ( e * _header._numEntityFields ) )[o];
+        auto* entity = reinterpret_cast<uint8_t*>( _entities ) + static_cast<size_t>( e ) * _entityStride;
+        return reinterpret_cast<uint32_t*>( entity + _entityFieldOffset ) + o;
     }
 
     // Return registered builins count.
@@ -896,6 +958,8 @@ public:
 
     size_t _lenEntities{};
     void* _entities{};
+    size_t _entityStride{};
+    size_t _entityFieldOffset{};
 
     // NOTE: What the fuck is stata callback?
     QCVMStateCallbackType _stateCallback{};

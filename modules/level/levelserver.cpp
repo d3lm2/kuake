@@ -2,6 +2,7 @@ module;
 
 #include <cstdio>
 #include <cstdlib>
+#include <format>
 #include <memory>
 #include <optional>
 #include <span>
@@ -14,6 +15,7 @@ export module level : levelserver;
 
 import : level;
 import gamelib;
+import protocol;
 import bsp;
 import algebra;
 
@@ -86,11 +88,28 @@ export struct LevelServer final : Level {
         _clipNodes = _level->clipNodes();
         _models = _level->models();
         _spawn = findSpawnPoint( _level->entities() );
+
+        if ( !_spawn.has_value() ) {
+            throw std::runtime_error( std::format( "levelserver: no info_player_start found in {}", levelName ) );
+        }
+
+        auto progsBytes = _paks->getLump( "progs.dat" );
+        if ( !progsBytes.has_value() ) {
+            throw std::runtime_error( "levelserver: progs.dat not found in loaded paks" );
+        }
+
+        _game = std::make_unique<QCGame>();
+        const auto result = _game->initialize( std::move( *progsBytes ), levelName, worldHull(), *_spawn );
+        if ( result != ResultCodesEnum::QCVM_OK ) {
+            throw std::runtime_error(
+                std::format( "levelserver: QC world initialization failed: {}", resultString( result ) ) );
+        }
     }
 
     // Drops the collision world and the parsed bsp map data.
     auto releaseLevel() -> void override {
         //
+        _game.reset();
         _planes = std::vector<BspPlane>{};
         _clipNodes = std::vector<BspClipNodeShort>{};
         _models = std::vector<BspModel>{};
@@ -122,12 +141,47 @@ export struct LevelServer final : Level {
         };
     }
 
+    auto spawnPlayer() -> ResultCodesEnum {
+        if ( !_game ) {
+            return ResultCodesEnum::QCVM_INVALID_PROGS;
+        }
+        return _game->spawnPlayer();
+    }
+
+    auto submitUserCmd( const sproto::UserCmdSct& cmd ) -> void {
+        if ( _game ) {
+            _game->submitUserCmd( cmd );
+        }
+    }
+
+    auto runFrame( float dt ) -> ResultCodesEnum {
+        if ( !_game ) {
+            return ResultCodesEnum::QCVM_INVALID_PROGS;
+        }
+        return _game->runFrame( dt );
+    }
+
+    [[nodiscard]]
+    auto playerState() const -> PlayerStateSct {
+        if ( !_game ) {
+            return PlayerStateSct{};
+        }
+        return _game->playerState();
+    }
+
+    auto completeInitialSnapshot() -> void {
+        if ( _game ) {
+            _game->completeInitialSnapshot();
+        }
+    }
+
 private:
     // Collision world cut of the loaded map.
     std::vector<BspPlane> _planes{};
     std::vector<BspClipNodeShort> _clipNodes{};
     std::vector<BspModel> _models{};
     std::optional<std::pair<algebra::vector3f, float>> _spawn{};
+    std::unique_ptr<QCGame> _game{};
 };
 
 }  // namespace tire

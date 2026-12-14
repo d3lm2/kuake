@@ -13,6 +13,7 @@ module;
 export module gamelib : cmds;
 
 import algebra;
+import log;
 
 import : qcvm;
 import : qcvmdef;
@@ -21,6 +22,15 @@ import : progs;
 namespace tire {
 
 using namespace algebra;
+
+auto gameFrom( void* data ) -> QCGame* {
+    return static_cast<QCGame*>( data );
+}
+
+auto unsupportedFunction( const char* name ) -> ResultCodesEnum {
+    log::error( "qc: unsupported builtin reached: {}", name );
+    return ResultCodesEnum::QCVM_UNSUPPORTED_FUNCTION;
+}
 
 auto G_VECTOR( QCVM* vm, int32_t parm ) -> std::tuple<float&, float&, float&> {
     return { vm->_globals[parm + 0]._f, vm->_globals[parm + 1]._f, vm->_globals[parm + 2]._f };
@@ -36,19 +46,28 @@ auto G_INT( QCVM* vm, int32_t parm ) -> int32_t& {
 
 auto G_EDICT( QCVM* vm, int32_t parm ) -> edict_t* {
     const auto ep = reinterpret_cast<uint8_t*>( vm->_entities );
-    return reinterpret_cast<edict_t*>( ep + vm->_globals[parm]._i );
+    const auto entityNumber = vm->_globals[parm]._i;
+    return reinterpret_cast<edict_t*>( ep + static_cast<ptrdiff_t>( entityNumber ) *
+                                              static_cast<ptrdiff_t>( vm->_entityStride ) );
 }
 
 auto G_EDICTNUM( QCVM* vm, int32_t parm ) -> int32_t {
     const auto* edict = reinterpret_cast<uint8_t*>( G_EDICT( vm, parm ) );
     const auto* entities = reinterpret_cast<uint8_t*>( vm->_entities );
-    const auto entityStride = static_cast<ptrdiff_t>( vm->_header._numEntityFields * sizeof( uint32_t ) );
 
-    return static_cast<int32_t>( ( edict - entities ) / entityStride );
+    return static_cast<int32_t>( ( edict - entities ) / static_cast<ptrdiff_t>( vm->_entityStride ) );
 }
 
 auto G_STRING( QCVM* vm, int32_t parm ) -> const char* {
     return vm->stringFromOffset( vm->_globals[parm]._i );
+}
+
+auto argumentText( QCVM* vm, int32_t first ) -> std::string {
+    auto text = std::string{};
+    for ( int32_t i{ first }; i < vm->_currentArgc; ++i ) {
+        text += G_STRING( vm, d_ofsParm0 + i * 3 );
+    }
+    return text;
 }
 
 auto G_FUNCTION( QCVM* vm, int32_t parm ) -> int32_t {
@@ -112,7 +131,11 @@ setorigin (entity, origin)
 =================
 */
 auto PF_setorigin( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    float x{};
+    float y{};
+    float z{};
+    std::tie( x, y, z ) = G_VECTOR( vm, d_ofsParm1 );
+    return gameFrom( data )->setOrigin( G_EDICTNUM( vm, d_ofsParm0 ), vector3f{ x, y, z } );
 }
 
 /*
@@ -123,7 +146,7 @@ setmodel(entity, model)
 =================
 */
 auto PF_setmodel( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    return gameFrom( data )->setModel( G_EDICTNUM( vm, d_ofsParm0 ), G_INT( vm, d_ofsParm1 ) );
 }
 
 /*
@@ -136,7 +159,16 @@ setsize (entity, minvector, maxvector)
 =================
 */
 auto PF_setsize( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    float minX{};
+    float minY{};
+    float minZ{};
+    float maxX{};
+    float maxY{};
+    float maxZ{};
+    std::tie( minX, minY, minZ ) = G_VECTOR( vm, d_ofsParm1 );
+    std::tie( maxX, maxY, maxZ ) = G_VECTOR( vm, d_ofsParm2 );
+    return gameFrom( data )->setSize( G_EDICTNUM( vm, d_ofsParm0 ), vector3f{ minX, minY, minZ },
+                                      vector3f{ maxX, maxY, maxZ } );
 }
 
 /*
@@ -160,7 +192,7 @@ random()
 =================
 */
 auto PF_random( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    return vm->returnFloat( gameFrom( data )->randomValue() );
 }
 
 /*
@@ -221,7 +253,13 @@ error(value)
 =================
 */
 auto PF_error( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    const auto message = argumentText( vm, 0 );
+    const char* functionName = "unknown";
+    if ( vm->_currentFunction != nullptr ) {
+        functionName = vm->stringFromOffset( vm->_currentFunction->_ofsName );
+    }
+    log::error( "qc: server error in {}: {}", functionName, message );
+    return ResultCodesEnum::QCVM_UNKNOWN_ERROR;
 }
 
 /*
@@ -235,7 +273,13 @@ objerror(value)
 =================
 */
 auto PF_objerror( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    const auto message = argumentText( vm, 0 );
+    const char* functionName = "unknown";
+    if ( vm->_currentFunction != nullptr ) {
+        functionName = vm->stringFromOffset( vm->_currentFunction->_ofsName );
+    }
+    log::error( "qc: object error in {}: {}", functionName, message );
+    return ResultCodesEnum::QCVM_UNKNOWN_ERROR;
 }
 
 /*
@@ -299,7 +343,11 @@ entity() spawn
 ==============
 */
 auto PF_Spawn( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    const auto entity = gameFrom( data )->spawnEdict();
+    if ( !entity.has_value() ) {
+        return entity.error();
+    }
+    return vm->returnEntity( static_cast<uint32_t>( entity.value() ) );
 }
 
 /*
@@ -310,7 +358,7 @@ void(entity e) remove
 ==============
 */
 auto PF_Remove( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    return gameFrom( data )->removeEdict( G_EDICTNUM( vm, d_ofsParm0 ) );
 }
 
 /*
@@ -325,7 +373,7 @@ traceline (vector1, vector2, tryents)
 =================
 */
 auto PF_traceline( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    return unsupportedFunction( "traceline" );
 }
 
 /*
@@ -344,7 +392,7 @@ name checkclient ()
 =================
 */
 auto PF_checkclient( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    return unsupportedFunction( "checkclient" );
 }
 
 /*
@@ -355,7 +403,12 @@ entity(entity start, .string fld, string match) find
 ==============
 */
 auto PF_Find( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    const auto entity = gameFrom( data )->findEntity( G_EDICTNUM( vm, d_ofsParm0 ), G_INT( vm, d_ofsParm1 ),
+                                                      G_STRING( vm, d_ofsParm2 ) );
+    if ( !entity.has_value() ) {
+        return entity.error();
+    }
+    return vm->returnEntity( static_cast<uint32_t>( entity.value() ) );
 }
 
 /*
@@ -366,6 +419,11 @@ void(string s) precache_sound
 ==============
 */
 auto PF_precache_sound( QCVM* vm, void* data ) -> ResultCodesEnum {
+    const auto result = gameFrom( data )->precacheSound( G_STRING( vm, d_ofsParm0 ) );
+    if ( result != ResultCodesEnum::QCVM_OK ) {
+        return result;
+    }
+    G_INT( vm, d_ofsReturn ) = G_INT( vm, d_ofsParm0 );
     return ResultCodesEnum::QCVM_OK;
 }
 
@@ -377,6 +435,11 @@ void(string s) precache_model
 ==============
 */
 auto PF_precache_model( QCVM* vm, void* data ) -> ResultCodesEnum {
+    const auto result = gameFrom( data )->precacheModel( G_STRING( vm, d_ofsParm0 ) );
+    if ( result != ResultCodesEnum::QCVM_OK ) {
+        return result;
+    }
+    G_INT( vm, d_ofsReturn ) = G_INT( vm, d_ofsParm0 );
     return ResultCodesEnum::QCVM_OK;
 }
 
@@ -403,7 +466,7 @@ findradius (origin, radius)
 =================
 */
 auto PF_findradius( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    return unsupportedFunction( "findradius" );
 }
 
 /*
@@ -416,6 +479,7 @@ bprint(value)
 =================
 */
 auto PF_bprint( QCVM* vm, void* data ) -> ResultCodesEnum {
+    log::info( "{}", argumentText( vm, 0 ) );
     return ResultCodesEnum::QCVM_OK;
 }
 
@@ -429,6 +493,11 @@ sprint(clientent, value)
 =================
 */
 auto PF_sprint( QCVM* vm, void* data ) -> ResultCodesEnum {
+    if ( G_EDICTNUM( vm, d_ofsParm0 ) != 1 ) {
+        log::warning( "qc: sprint target is not the reserved client" );
+        return ResultCodesEnum::QCVM_OK;
+    }
+    log::info( "{}", argumentText( vm, 1 ) );
     return ResultCodesEnum::QCVM_OK;
 }
 
@@ -438,6 +507,7 @@ PF_dprint
 =========
 */
 auto PF_dprint( QCVM* vm, void* data ) -> ResultCodesEnum {
+    log::info( "{}", argumentText( vm, 0 ) );
     return ResultCodesEnum::QCVM_OK;
 }
 
@@ -530,7 +600,7 @@ float(float yaw, float dist) walkmove
 ===============
 */
 auto PF_walkmove( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    return unsupportedFunction( "walkmove" );
 }
 
 /*
@@ -541,7 +611,7 @@ void() droptofloor
 ===============
 */
 auto PF_droptofloor( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    return unsupportedFunction( "droptofloor" );
 }
 
 /*
@@ -552,7 +622,8 @@ void(float style, string value) lightstyle
 ===============
 */
 auto PF_lightstyle( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    const auto style = static_cast<int32_t>( G_FLOAT( vm, d_ofsParm0 ) );
+    return gameFrom( data )->setLightStyle( style, G_STRING( vm, d_ofsParm1 ) );
 }
 
 /*
@@ -604,7 +675,7 @@ PF_checkbottom
 =============
 */
 auto PF_checkbottom( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    return unsupportedFunction( "checkbottom" );
 }
 
 /*
@@ -613,7 +684,7 @@ PF_pointcontents
 =============
 */
 auto PF_pointcontents( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    return unsupportedFunction( "pointcontents" );
 }
 
 /*
@@ -637,7 +708,7 @@ vector aim(entity, missilespeed)
 =============
 */
 auto PF_aim( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    return unsupportedFunction( "aim" );
 }
 
 /*
@@ -648,7 +719,7 @@ float cvar (string)
 =================
 */
 auto PF_cvar( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    return vm->returnFloat( gameFrom( data )->cvarValue( G_STRING( vm, d_ofsParm0 ) ) );
 }
 
 /*
@@ -661,7 +732,7 @@ localcmd (string)
 =================
 */
 auto PF_localcmd( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    return unsupportedFunction( "localcmd" );
 }
 
 /*
@@ -672,7 +743,8 @@ entity nextent(entity)
 =============
 */
 auto PF_nextent( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    const auto entity = gameFrom( data )->nextEntity( G_EDICTNUM( vm, d_ofsParm0 ) );
+    return vm->returnEntity( static_cast<uint32_t>( entity ) );
 }
 
 /*
@@ -695,7 +767,8 @@ This was a major timewaster in progs, so it was converted to C
 */
 auto PF_changeyaw( QCVM* vm, void* data ) -> ResultCodesEnum {
     const auto entities = reinterpret_cast<uint8_t*>( vm->_entities );
-    auto* ent = reinterpret_cast<edict_t*>( entities + vm->_globalsTyped->self );
+    const auto self = static_cast<ptrdiff_t>( vm->_globalsTyped->self );
+    auto* ent = reinterpret_cast<edict_t*>( entities + self * static_cast<ptrdiff_t>( vm->_entityStride ) );
 
     auto current = repeat( ent->v.angles[1], 0.0f, 360.0f );
     const auto ideal = ent->v.ideal_yaw;
@@ -919,7 +992,7 @@ void(float step) movetogoal
 ==============
 */
 auto SV_MoveToGoal( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    return unsupportedFunction( "movetogoal" );
 }
 
 /*
@@ -942,7 +1015,7 @@ void(entity e) makestatic
 ==============
 */
 auto PF_makestatic( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    return unsupportedFunction( "makestatic" );
 }
 
 /*
@@ -951,7 +1024,7 @@ PF_changelevel
 ==============
 */
 auto PF_changelevel( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    return unsupportedFunction( "changelevel" );
 }
 
 /*
@@ -962,7 +1035,7 @@ float cvar (string)
 =================
 */
 auto PF_cvar_set( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    return gameFrom( data )->setCvar( G_STRING( vm, d_ofsParm0 ), G_STRING( vm, d_ofsParm1 ) );
 }
 
 /*
@@ -975,6 +1048,9 @@ centerprint(clientent, value)
 =================
 */
 auto PF_centerprint( QCVM* vm, void* data ) -> ResultCodesEnum {
+    if ( G_EDICTNUM( vm, d_ofsParm0 ) == 1 ) {
+        log::info( "{}", argumentText( vm, 1 ) );
+    }
     return ResultCodesEnum::QCVM_OK;
 }
 
@@ -994,16 +1070,20 @@ PF_setspawnparms
 ==============
 */
 auto PF_setspawnparms( QCVM* vm, void* data ) -> ResultCodesEnum {
-    return ResultCodesEnum::QCVM_OK;
+    return gameFrom( data )->setSpawnParms( G_EDICTNUM( vm, d_ofsParm0 ) );
 }
 
 // QCVM member func - register builtins.
 
 auto QCVM::registerBuiltins() -> size_t {
+    _builtins.clear();
+    _builtins.reserve( 78 );
+
     _builtins.push_back( QCVMBuiltinSct{ "makevectors", PF_makevectors, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "setorigin", PF_setorigin, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "setmodel", PF_setmodel, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "setsize", PF_setsize, nullptr } );
+    _builtins.push_back( QCVMBuiltinSct{ "", PF_noop, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "break", PF_break, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "random", PF_random, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "sound", PF_sound, nullptr } );
@@ -1031,13 +1111,16 @@ auto QCVM::registerBuiltins() -> size_t {
     _builtins.push_back( QCVMBuiltinSct{ "traceoff", PF_traceoff, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "eprint", PF_eprint, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "walkmove", PF_walkmove, nullptr } );
+    _builtins.push_back( QCVMBuiltinSct{ "", PF_noop, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "droptofloor", PF_droptofloor, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "lightstyle", PF_lightstyle, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "rint", PF_rint, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "floor", PF_floor, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "ceil", PF_ceil, nullptr } );
+    _builtins.push_back( QCVMBuiltinSct{ "", PF_noop, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "checkbottom", PF_checkbottom, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "pointcontents", PF_pointcontents, nullptr } );
+    _builtins.push_back( QCVMBuiltinSct{ "", PF_noop, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "fabs", PF_fabs, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "aim", PF_aim, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "cvar", PF_cvar, nullptr } );
@@ -1045,6 +1128,7 @@ auto QCVM::registerBuiltins() -> size_t {
     _builtins.push_back( QCVMBuiltinSct{ "nextent", PF_nextent, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "particle", PF_particle, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "ChangeYaw", PF_changeyaw, nullptr } );
+    _builtins.push_back( QCVMBuiltinSct{ "", PF_noop, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "vectoangles", PF_vectoangles, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "WriteByte", PF_WriteByte, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "WriteChar", PF_WriteChar, nullptr } );
@@ -1057,11 +1141,15 @@ auto QCVM::registerBuiltins() -> size_t {
     _builtins.push_back( QCVMBuiltinSct{ "sin", PF_Sin, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "cos", PF_Cos, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "sqrt", PF_Sqrt, nullptr } );
+    _builtins.push_back( QCVMBuiltinSct{ "", PF_noop, nullptr } );
+    _builtins.push_back( QCVMBuiltinSct{ "", PF_noop, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "etos", PF_etos, nullptr } );
+    _builtins.push_back( QCVMBuiltinSct{ "", PF_noop, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "movetogoal", SV_MoveToGoal, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "precache_file", PF_precache_file, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "makestatic", PF_makestatic, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "changelevel", PF_changelevel, nullptr } );
+    _builtins.push_back( QCVMBuiltinSct{ "", PF_noop, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "cvar_set", PF_cvar_set, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "centerprint", PF_centerprint, nullptr } );
     _builtins.push_back( QCVMBuiltinSct{ "ambientsound", PF_ambientsound, nullptr } );
