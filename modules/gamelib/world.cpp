@@ -4,6 +4,7 @@ module;
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 
 export module gamelib : world;
@@ -22,7 +23,7 @@ export struct CollideWorld {
     std::vector<BspPlane> _planes{};
     std::vector<BspClipNodeShort> _clipNodes{};
     std::vector<BspModel> _models{};
-    std::optional<SpawnPointSct> _spawn{};
+    std::optional<std::pair<algebra::vector3f, float>> _spawn{};
 };
 
 // Near-side midpoint offset for the trace crossing point (world.c parity).

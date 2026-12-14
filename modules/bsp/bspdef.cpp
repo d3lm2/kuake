@@ -193,7 +193,8 @@ export struct BspLightmapAtlas {
     std::vector<BspLightmapBlock> _blocks{};  // Index aligned with faceGeometry().
 };
 
-// One parsed entity block: ordered key/value pairs from one brace block.
+// One parsed entity block.
+// Ordered key/value pairs from one brace block.
 export struct EntityRawData {
     EntityRawData() = default;
 

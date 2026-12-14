@@ -1,8 +1,12 @@
 module;
 
+#include <cstdio>
+#include <cstdlib>
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <string>
+#include <utility>
 #include <vector>
 
 export module level : levelserver;
@@ -10,8 +14,47 @@ export module level : levelserver;
 import : level;
 import gamelib;
 import bsp;
+import algebra;
 
 namespace tire {
+
+// Finds the first info_player_start entity.
+// Origin from the "origin" key ("x y z"), yaw from 
+// the "angle" key (engine maps angle to angles[1]
+// parity). Nullopt when the map has no spawn spot or a malformed one.
+auto findSpawnPoint( const std::vector<EntityRawData>& entities ) -> std::optional<std::pair<algebra::vector3f, float>> {
+    for ( const auto& entity : entities ) {
+        const auto classname = entity.getValue( "classname" );
+
+        if ( !classname.has_value() || ( classname.value() != "info_player_start" ) ) {
+            continue;
+        }
+
+        const auto originText = entity.getValue( "origin" );
+
+        if ( !originText.has_value() ) {
+            return std::nullopt;
+        }
+
+        auto origin = algebra::vector3f{};
+
+        if ( std::sscanf( originText.value().c_str(), "%f %f %f", &origin[0], &origin[1], &origin[2] ) != 3 ) {
+            return std::nullopt;
+        }
+
+        auto spot = std::pair<algebra::vector3f, float>{ origin, 0.0f };
+
+        const auto angleText = entity.getValue( "angle" );
+
+        if ( angleText.has_value() ) {
+            spot.second = std::strtof( angleText.value().c_str(), nullptr );
+        }
+
+        return spot;
+    }
+
+    return std::nullopt;
+}
 
 // ============================================================================
 // ============== LevelServer =================================================
@@ -54,7 +97,7 @@ export struct LevelServer final : Level {
 
     // Map spawn spot, nullopt when the loaded map has no info_player_start.
     [[nodiscard]]
-    auto spawnPoint() const -> std::optional<SpawnPointSct> {
+    auto spawnPoint() const -> std::optional<std::pair<algebra::vector3f, float>> {
         //
         return _world._spawn;
     }

@@ -5,6 +5,7 @@ module;
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <utility>
 
 export module gamelib : phys;
 
@@ -12,7 +13,6 @@ import protocol;
 import : world;
 import algebra;
 import log;
-import bsp;
 
 namespace tire {
 
@@ -66,11 +66,11 @@ export struct PlayerStateSct {
 
 // Spawns the player at a map spawn spot: origin is feet level with the QC
 // PutClientInServer +1 qu z nudge, yaw comes from the spot angle.
-export auto playerSpawn( const SpawnPointSct& spot ) -> PlayerStateSct {
+export auto playerSpawn( const std::pair<algebra::vector3f, float>& spot ) -> PlayerStateSct {
     auto state = PlayerStateSct{};
-    state._origin = spot._origin;
+    state._origin = spot.first;
     state._origin[2] += 1.0f;
-    state._viewAngles = { 0.0f, spot._yaw, 0.0f };
+    state._viewAngles = { 0.0f, spot.second, 0.0f };
 
     return state;
 }

@@ -24,7 +24,6 @@ import log;
 import : bspdef;
 import : bsplumps;
 import : bspheader;
-import : entities;
 
 namespace tire {
 
@@ -401,7 +400,7 @@ private:
         }
 
         // Entity text parses into the entity block list once, at parse
-        // time, with the tolerant parser from the entities partition.
+        // time, with the tolerant parser below.
         auto entities = parseEntities( entityText );
 
         _entities = std::move( entities );
