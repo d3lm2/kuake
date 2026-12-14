@@ -1,6 +1,6 @@
 module;
 
-export module qcvm;
+export module gamelib;
 export import : qcvmdef;
 export import : qcvm;
 export import : progs;

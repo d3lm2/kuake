@@ -78,7 +78,7 @@ kuake_module(io       BASE_DIR modules
                       DEPS log uv
 )
 
-kuake_module(qcvm     BASE_DIR modules
+kuake_module(gamelib     BASE_DIR modules
                       DEPS log
                       algebra
                       protocol

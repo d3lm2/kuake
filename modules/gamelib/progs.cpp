@@ -2,7 +2,7 @@ module;
 
 #include "progdefs.h"
 
-export module qcvm : progs;
+export module gamelib : progs;
 
 import protocol;
 

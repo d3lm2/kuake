@@ -94,7 +94,7 @@ Follow it and all will be ok.
 ### Project specific
 - This project is implementing a quake 1 like engine about.  
   
-- Do not touch files from this list - `qcvm/progdefs.h` `qcvm/progdefs.q1`
+- Do not touch files from this list - `gamelib/progdefs.h` `gamelib/progdefs.q1`
 
 - Do not comment too much, in fact, comment only if i explicetely ask for it.
   

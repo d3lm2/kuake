@@ -13,7 +13,7 @@ module;
 
 #include "progdefs.h"
 
-export module qcvm : qcvm;
+export module gamelib : qcvm;
 
 import : qcvmdef;
 

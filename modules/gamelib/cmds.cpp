@@ -10,7 +10,7 @@ module;
 #include <tuple>
 #include <vector>
 
-export module qcvm : cmds;
+export module gamelib : cmds;
 
 import algebra;
 

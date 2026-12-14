@@ -6,7 +6,7 @@ module;
 #include <array>
 #include <cstdint>
 
-export module qcvm : qcvmdef;
+export module gamelib : qcvmdef;
 
 namespace tire {
 
