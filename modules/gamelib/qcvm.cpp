@@ -11,6 +11,7 @@ module;
 #include <cstring>
 #include <memory>
 #include <span>
+#include <stack>
 
 #include "progdefs.h"
 
@@ -80,8 +81,8 @@ public:
             _lenTempstrings = 1;
         }
 
-        _stackDepth = 0;
-        _localStackUsed = 0;
+        _stack = std::stack<QCVMStackSct>{};
+        _localStack = std::stack<int32_t>{};
 
         // Register QuakeC builtins.
         _numBuiltins = registerBuiltins();
@@ -171,7 +172,7 @@ public:
                     return result;
                 }
 
-                if ( _stackDepth == _exitDepth ) {
+                if ( _stack.size() == _exitDepth ) {
                     return ResultCodesEnum::QCVM_EXECUTION_FINISHED;
                 }
 
@@ -448,7 +449,7 @@ public:
             return ResultCodesEnum::QCVM_NULL_POINTER;
         }
 
-        _exitDepth = _stackDepth;
+        _exitDepth = _stack.size();
 
         const auto result = load( name );
         if ( result != ResultCodesEnum::QCVM_OK ) {
@@ -459,7 +460,7 @@ public:
     }
 
     auto run( uint32_t functionIndex ) -> ResultCodesEnum {
-        _exitDepth = _stackDepth;
+        _exitDepth = _stack.size();
 
         const auto result = load( functionIndex );
         if ( result != ResultCodesEnum::QCVM_OK ) {
@@ -632,23 +633,22 @@ private:
             return ResultCodesEnum::QCVM_NULL_POINTER;
         }
 
-        if ( _stackDepth < 0 || static_cast<size_t>( _stackDepth ) >= _stack.size() ) {
+        if ( _stack.size() >= static_cast<size_t>( d_qcvmStackDepth ) ) {
             return ResultCodesEnum::QCVM_STACK_OVERFLOW;
         }
 
-        _stack[_stackDepth] = _xstack;
-        ++_stackDepth;
+        _stack.push( _xstack );
 
-        if ( func->_numLocals < 0 || func->_numLocals > d_qcvmLocalStackDepth - _localStackUsed ) {
+        const auto localsCapacity = static_cast<size_t>( d_qcvmLocalStackDepth ) - _localStack.size();
+        if ( func->_numLocals < 0 || static_cast<size_t>( func->_numLocals ) > localsCapacity ) {
             return ResultCodesEnum::QCVM_STACK_OVERFLOW;
         }
 
         auto globals = _progData->globals();
 
         for ( int32_t i{}; i < func->_numLocals; ++i ) {
-            _localStack[_localStackUsed + i] = globals[func->_firstParm + i]._i;
+            _localStack.push( globals[func->_firstParm + i]._i );
         }
-        _localStackUsed += func->_numLocals;
 
         auto p = func->_firstParm;
         for ( int32_t i{}; i < func->_numParms; ++i ) {
@@ -666,26 +666,26 @@ private:
     }
 
     auto closeFunction() -> ResultCodesEnum {
-        if ( _stackDepth <= 0 ) {
+        if ( _stack.empty() ) {
             return ResultCodesEnum::QCVM_STACK_UNDERFLOW;
         }
 
         const auto numLocals = _xstack._function->_numLocals;
-        _localStackUsed -= numLocals;
 
-        if ( _localStackUsed < 0 ) {
+        if ( numLocals < 0 || static_cast<size_t>( numLocals ) > _localStack.size() ) {
             return ResultCodesEnum::QCVM_STACK_UNDERFLOW;
         }
 
         auto globals = _progData->globals();
 
-        for ( int32_t i{}; i < numLocals; ++i ) {
-            globals[_xstack._function->_firstParm + i]._i = _localStack[_localStackUsed + i];
+        for ( int32_t i = numLocals; i > 0; --i ) {
+            globals[_xstack._function->_firstParm + ( i - 1 )]._i = _localStack.top();
+            _localStack.pop();
         }
 
-        --_stackDepth;
-        _xstack._function = _stack[_stackDepth]._function;
-        _currentStatementIndex = _stack[_stackDepth]._statement;
+        _xstack._function = _stack.top()._function;
+        _currentStatementIndex = _stack.top()._statement;
+        _stack.pop();
 
         return ResultCodesEnum::QCVM_OK;
     }
@@ -717,10 +717,8 @@ public:
     size_t _lenTempstrings{};
     char* _tempstrings{};
 
-    std::array<QCVMStackSct, d_qcvmStackDepth> _stack{};
-    int32_t _stackDepth{};
-    std::array<int32_t, d_qcvmLocalStackDepth> _localStack{};
-    int32_t _localStackUsed{};
+    std::stack<QCVMStackSct> _stack{};
+    std::stack<int32_t> _localStack{};
     QCVMStackSct _xstack{};
 
     QCVMFunctionSct* _currentFunction{};
@@ -729,7 +727,7 @@ public:
 
     int32_t _currentStatementIndex{};
     int32_t _currentBuiltin{};
-    int32_t _exitDepth{};
+    size_t _exitDepth{};
     int32_t _currentArgc{};
 
     char* _tempstringsPtr{};
