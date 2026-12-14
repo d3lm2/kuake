@@ -296,7 +296,10 @@ public:
         return ResultCodesEnum::QCVM_OK;
     }
 
-    auto submitUserCmd( const sproto::UserCmdSct& cmd ) -> void { _currentCmd = cmd; }
+    auto submitUserCmd( const sproto::UserCmdSct& cmd ) -> void {
+        //
+        _currentCmd = cmd;
+    }
 
     auto runFrame( float dt ) -> ResultCodesEnum {
         if ( !_initialized || !_playerSpawned ) {
