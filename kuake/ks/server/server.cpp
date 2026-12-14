@@ -2,11 +2,12 @@ module;
 
 #include <cstddef>
 #include <cstdint>
-#include <format>
 #include <memory>
-#include <stdexcept>
+#include <optional>
+#include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 
 export module server : server;
 
@@ -42,12 +43,6 @@ export struct KuakeServer final {
         _level = std::make_shared<LevelServer>( _paks );
 
         _level->loadLevel( sproto::d_defaultMap );
-
-        const auto spot = _level->spawnPoint();
-
-        if ( !spot.has_value() ) {
-            throw std::runtime_error( std::format( "ks: no info_player_start found in {}", sproto::d_defaultMap ) );
-        }
 
         log::info( "ks: QC world loaded for {}", sproto::d_defaultMap );
     }
@@ -245,7 +240,7 @@ private:
     // Pak files storage.
     std::shared_ptr<tire::PakCollection> _paks{};
 
-    // The loaded level, owns the collision world and spawn point.
+    // The loaded level, owns the collision world and QC game.
     std::shared_ptr<LevelServer> _level{};
 
     // Network state of the current connection: game traffic is answered

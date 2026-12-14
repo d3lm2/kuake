@@ -4,6 +4,8 @@ module;
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <expected>
 #include <limits>
@@ -21,6 +23,7 @@ export module gamelib : qcgame;
 
 import protocol;
 import algebra;
+import bsp;
 import engcontrol;
 import log;
 
@@ -77,10 +80,31 @@ public:
     ~QCGame() = default;
 
     auto initialize( std::vector<std::byte> progsBytes, std::string_view mapName, const HullSct& worldHull,
-                     const std::pair<algebra::vector3f, float>& spawnPoint ) -> ResultCodesEnum {
+                     const EntityRawData& spawnEntity ) -> ResultCodesEnum {
         if ( _initialized ) {
             return ResultCodesEnum::QCVM_UNKNOWN_ERROR;
         }
+
+        // =============================================================================
+        // TODO: parse a spawn entity only, remove with generic level entities parsing.
+        const auto originText = spawnEntity.getValue( "origin" );
+        if ( !originText.has_value() ) {
+            log::error( "qc: info_player_start is missing its origin" );
+            return ResultCodesEnum::QCVM_INVALID_PROGS;
+        }
+
+        auto origin = algebra::vector3f{};
+        if ( std::sscanf( originText.value().c_str(), "%f %f %f", &origin[0], &origin[1], &origin[2] ) != 3 ) {
+            log::error( "qc: info_player_start has a malformed origin" );
+            return ResultCodesEnum::QCVM_INVALID_PROGS;
+        }
+
+        auto yaw = 0.0f;
+        const auto angleText = spawnEntity.getValue( "angle" );
+        if ( angleText.has_value() ) {
+            yaw = std::strtof( angleText.value().c_str(), nullptr );
+        }
+        // =============================================================================
 
         _progsBytes = std::move( progsBytes );
         if ( _progsBytes.size() < sizeof( QCVMHeaderSct ) ) {
@@ -207,9 +231,9 @@ public:
         marker->v.classname = _spawnMarkerString;
 
         for ( size_t i{}; i < algebra::vector3f::size; ++i ) {
-            marker->v.origin[i] = spawnPoint.first[i];
+            marker->v.origin[i] = origin[i];
         }
-        marker->v.angles[1] = spawnPoint.second;
+        marker->v.angles[1] = yaw;
 
         linkEdict( d_spawnMarkerEntity );
 
