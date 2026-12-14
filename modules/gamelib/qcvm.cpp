@@ -12,6 +12,7 @@ module;
 #include <memory>
 #include <span>
 #include <stack>
+#include <string_view>
 
 #include "progdefs.h"
 
@@ -20,10 +21,12 @@ export module gamelib : qcvm;
 import : entitiesdatablob;
 import : progdata;
 import : qcvmdef;
+import : tempstrings;
 
 namespace tire {
 
 constexpr auto d_emptyTempstring = std::array{ '\0' };
+constexpr auto d_tempStringSize = size_t{ 16384 };
 
 export auto resultString( int32_t r ) -> const char* {
     if ( r < 0 || r >= static_cast<int32_t>( ResultCodesEnum::QCVM_NUM_RESULT_CODES ) ) {
@@ -72,14 +75,7 @@ public:
             return ResultCodesEnum::QCVM_NO_ENTITIES;
         }
 
-        if ( _tempstrings ) {
-            _tempstrings[0] = '\0';
-            _tempstringsPtr = _tempstrings + 1;
-        } else {
-            _tempstrings = const_cast<char*>( d_emptyTempstring.data() );
-            _tempstringsPtr = _tempstrings;
-            _lenTempstrings = 1;
-        }
+        _tempStringsData = std::make_shared<TempStrings>( d_tempStringSize );
 
         _stack = std::stack<QCVMStackSct>{};
         _localStack = std::stack<int32_t>{};
@@ -471,27 +467,19 @@ public:
     }
 
     auto returnString( const char* s ) -> ResultCodesEnum {
-        if ( !_tempstrings || !_tempstringsPtr || _lenTempstrings <= 1 ) {
+        if ( !_tempStringsData ) {
             return ResultCodesEnum::QCVM_NO_TEMPSTRINGS;
         }
 
-        auto* tempstringsEnd = _tempstrings + _lenTempstrings;
-        const auto len = std::strlen( s );
-
-        if ( _tempstringsPtr + len >= tempstringsEnd ) {
-            _tempstringsPtr = _tempstrings + 1;
+        const auto offset = _tempStringsData->store( std::string_view{ s } );
+        if ( !offset.has_value() ) {
+            return ResultCodesEnum::QCVM_NO_TEMPSTRINGS;
         }
 
         auto globals = _progData->globals();
-        globals[d_ofsReturn]._i = -1 * static_cast<int32_t>( _tempstringsPtr - _tempstrings );
+        globals[d_ofsReturn]._i = offset.value();
         globals[d_ofsReturn + 1]._i = 0;
         globals[d_ofsReturn + 2]._i = 0;
-
-        while ( *s != '\0' && _tempstringsPtr < tempstringsEnd ) {
-            *_tempstringsPtr++ = *s++;
-        }
-
-        *_tempstringsPtr = '\0';
 
         return ResultCodesEnum::QCVM_OK;
     }
@@ -533,13 +521,11 @@ public:
 
     auto stringFromOffset( int32_t s ) -> const char* {
         if ( s < 0 ) {
-            s = s * -1;
-
-            if ( s >= static_cast<int32_t>( _lenTempstrings ) ) {
-                return &_tempstrings[0];
+            if ( !_tempStringsData ) {
+                return d_emptyTempstring.data();
             }
 
-            return &_tempstrings[s];
+            return _tempStringsData->string( s );
         }
 
         const auto string = _progData->string( s );
@@ -706,6 +692,9 @@ public:
     // Entities data blob shared with the game.
     std::shared_ptr<EntitiesDataBlob> _entitiesData{};
 
+    // Tempstrings data blob.
+    std::shared_ptr<TempStrings> _tempStringsData{};
+
     // NOTE: What the fuck is stata callback?
     QCVMStateCallbackType _stateCallback{};
     void* _stateCallbackUser{};
@@ -713,9 +702,6 @@ public:
     // Builtin functions storage.
     std::vector<QCVMBuiltinSct> _builtins{};
     size_t _numBuiltins{};
-
-    size_t _lenTempstrings{};
-    char* _tempstrings{};
 
     std::stack<QCVMStackSct> _stack{};
     std::stack<int32_t> _localStack{};
@@ -729,8 +715,6 @@ public:
     int32_t _currentBuiltin{};
     size_t _exitDepth{};
     int32_t _currentArgc{};
-
-    char* _tempstringsPtr{};
 
     std::array<QCVMEval*, 3> _eval{};
 };

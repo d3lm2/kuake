@@ -40,7 +40,6 @@ import : move;
 namespace tire {
 
 constexpr auto d_maxEdicts = size_t{ 1024 };
-constexpr auto d_tempStringSize = size_t{ 16384 };
 constexpr auto d_spawnParmCount = size_t{ 16 };
 constexpr auto d_lightStyleCount = size_t{ 64 };
 constexpr auto d_precacheCapacity = size_t{ 256 };
@@ -106,10 +105,6 @@ public:
 
         _entitiesData = std::make_shared<EntitiesDataBlob>( d_maxEdicts, _progData->numEntityFields() );
         _vm._entitiesData = _entitiesData;
-
-        _tempStrings.fill( '\0' );
-        _vm._tempstrings = _tempStrings.data();
-        _vm._lenTempstrings = _tempStrings.size();
 
         {
             auto result = _vm.init();
@@ -802,9 +797,6 @@ private:
     }
 
 public:
-    // Tempstrings.
-    std::array<char, d_tempStringSize> _tempStrings{};
-
     // Entities data blob shared with the vm.
     std::shared_ptr<EntitiesDataBlob> _entitiesData{};
 
