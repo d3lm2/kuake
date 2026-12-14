@@ -642,7 +642,10 @@ public:
         return ResultCodesEnum::QCVM_OK;
     }
 
-    auto randomValue() -> float { return std::generate_canonical<float, std::numeric_limits<float>::digits>( _rng ); }
+    auto randomValue() -> float {
+        //
+        return std::generate_canonical<float, std::numeric_limits<float>::digits>( _rng );
+    }
 
     auto cvarValue( std::string_view name ) const -> float {
         const auto* cvar = EngControl::cvar()->findVar( name );
