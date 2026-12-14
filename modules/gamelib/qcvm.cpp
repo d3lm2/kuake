@@ -10,11 +10,13 @@ module;
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <memory>
 
 #include "progdefs.h"
 
 export module gamelib : qcvm;
 
+import : entitiesdatablob;
 import : qcvmdef;
 
 namespace tire {
@@ -93,16 +95,16 @@ public:
             return ResultCodesEnum::QCVM_INVALID_PROGS;
         }
 
-        if ( _entityStride == 0 ) {
-            _entityStride = _header._numEntityFields * sizeof( uint32_t );
+        if ( !_entitiesData ) {
+            return ResultCodesEnum::QCVM_NO_ENTITIES;
         }
 
-        const auto requiredStride = _entityFieldOffset + _header._numEntityFields * sizeof( uint32_t );
-        if ( _entityStride < requiredStride ) {
+        const auto requiredStride = _entitiesData->entityFieldOffset() + _header._numEntityFields * sizeof( uint32_t );
+        if ( _entitiesData->entityStride() < requiredStride ) {
             return ResultCodesEnum::QCVM_INVALID_PROGS;
         }
 
-        if ( !_entities || _lenEntities < _entityStride ) {
+        if ( _entitiesData->storageSize() < _entitiesData->entityStride() ) {
             return ResultCodesEnum::QCVM_NO_ENTITIES;
         }
 
@@ -424,7 +426,7 @@ public:
             case OpcodeEnum::OPCODE_ADDRESS: {
                 auto* fieldPtr = fieldPointer( _eval[0]->_e, _eval[1]->_i );
                 _eval[2]->_i = static_cast<int32_t>( reinterpret_cast<uint8_t*>( fieldPtr ) -
-                                                     reinterpret_cast<uint8_t*>( _entities ) );
+                                                     reinterpret_cast<uint8_t*>( _entitiesData->entityStorage() ) );
                 break;
             }
 
@@ -449,13 +451,15 @@ public:
             case OpcodeEnum::OPCODE_STOREP_ENT:
             case OpcodeEnum::OPCODE_STOREP_FLD:
             case OpcodeEnum::OPCODE_STOREP_FNC: {
-                auto* temp = reinterpret_cast<QCVMEval*>( reinterpret_cast<uint8_t*>( _entities ) + _eval[1]->_i );
+                auto* temp = reinterpret_cast<QCVMEval*>(
+                    reinterpret_cast<uint8_t*>( _entitiesData->entityStorage() ) + _eval[1]->_i );
                 temp->_i = _eval[0]->_i;
                 break;
             }
 
             case OpcodeEnum::OPCODE_STOREP_V: {
-                auto* temp = reinterpret_cast<QCVMEval*>( reinterpret_cast<uint8_t*>( _entities ) + _eval[1]->_i );
+                auto* temp = reinterpret_cast<QCVMEval*>(
+                    reinterpret_cast<uint8_t*>( _entitiesData->entityStorage() ) + _eval[1]->_i );
                 temp->_v[0] = _eval[0]->_v[0];
                 temp->_v[1] = _eval[0]->_v[1];
                 temp->_v[2] = _eval[0]->_v[2];
@@ -920,8 +924,8 @@ private:
     }
 
     auto fieldPointer( uint32_t e, int32_t o ) -> uint32_t* {
-        auto* entity = reinterpret_cast<uint8_t*>( _entities ) + static_cast<size_t>( e ) * _entityStride;
-        return reinterpret_cast<uint32_t*>( entity + _entityFieldOffset ) + o;
+        auto* entity = _entitiesData->entityBytes( static_cast<size_t>( e ) );
+        return reinterpret_cast<uint32_t*>( entity + _entitiesData->entityFieldOffset() ) + o;
     }
 
     // Return registered builins count.
@@ -937,10 +941,8 @@ public:
 public:
     std::vector<std::byte> _progs{};
 
-    size_t _lenEntities{};
-    std::byte* _entities{};
-    size_t _entityStride{};
-    size_t _entityFieldOffset{};
+    // Entities data blob shared with the game.
+    std::shared_ptr<EntitiesDataBlob> _entitiesData{};
 
     // NOTE: What the fuck is stata callback?
     QCVMStateCallbackType _stateCallback{};

@@ -15,6 +15,7 @@ export module gamelib : cmds;
 import algebra;
 import log;
 
+import : entitiesdatablob;
 import : qcvm;
 import : qcvmdef;
 import : progs;
@@ -42,17 +43,15 @@ auto G_INT( QCVM* vm, int32_t parm ) -> int32_t& {
 }
 
 auto G_EDICT( QCVM* vm, int32_t parm ) -> edict_t* {
-    const auto ep = reinterpret_cast<uint8_t*>( vm->_entities );
-    const auto entityNumber = vm->_globals[parm]._i;
-    return reinterpret_cast<edict_t*>( ep + static_cast<ptrdiff_t>( entityNumber ) *
-                                              static_cast<ptrdiff_t>( vm->_entityStride ) );
+    //
+    return vm->_entitiesData->entity( static_cast<size_t>( vm->_globals[parm]._i ) );
 }
 
 auto G_EDICTNUM( QCVM* vm, int32_t parm ) -> int32_t {
     const auto* edict = reinterpret_cast<uint8_t*>( G_EDICT( vm, parm ) );
-    const auto* entities = reinterpret_cast<uint8_t*>( vm->_entities );
+    const auto* entities = reinterpret_cast<const uint8_t*>( vm->_entitiesData->entityStorage() );
 
-    return static_cast<int32_t>( ( edict - entities ) / static_cast<ptrdiff_t>( vm->_entityStride ) );
+    return static_cast<int32_t>( ( edict - entities ) / static_cast<ptrdiff_t>( vm->_entitiesData->entityStride() ) );
 }
 
 auto G_STRING( QCVM* vm, int32_t parm ) -> const char* {
@@ -763,9 +762,8 @@ This was a major timewaster in progs, so it was converted to C
 ==============
 */
 auto PF_changeyaw( QCVM* vm, QCGame* gm ) -> ResultCodesEnum {
-    const auto entities = reinterpret_cast<uint8_t*>( vm->_entities );
-    const auto self = static_cast<ptrdiff_t>( vm->_globalsTyped->self );
-    auto* ent = reinterpret_cast<edict_t*>( entities + self * static_cast<ptrdiff_t>( vm->_entityStride ) );
+    const auto self = static_cast<size_t>( vm->_globalsTyped->self );
+    auto* ent = vm->_entitiesData->entity( self );
 
     auto current = repeat( ent->v.angles[1], 0.0f, 360.0f );
     const auto ideal = ent->v.ideal_yaw;

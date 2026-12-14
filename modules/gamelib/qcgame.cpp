@@ -28,6 +28,7 @@ import engcontrol;
 import log;
 
 import : progs;
+import : entitiesdatablob;
 import : qcvm;
 import : qcvmdef;
 import : world;
@@ -77,10 +78,7 @@ public:
     auto operator=( const QCGame& rhs ) -> QCGame& = delete;
     auto operator=( QCGame&& rhs ) -> QCGame& = delete;
 
-    ~QCGame() {
-        //
-        delete[] _entityStorage;
-    }
+    ~QCGame() = default;
 
     auto initialize( std::vector<std::byte> progsBytes, std::string_view mapName, const HullSct& worldHull,
                      const EntityRawData& spawnEntity ) -> ResultCodesEnum {
@@ -117,7 +115,11 @@ public:
         const auto* bytes = progsBytes.data();
         const auto version = readProgsUint32( bytes + offsetof( QCVMHeaderSct, _version ) );
         const auto crc = readProgsUint32( bytes + offsetof( QCVMHeaderSct, _crc ) );
+
+        // Count of global variables declared in progs.dat.
         const auto numGlobals = readProgsUint32( bytes + offsetof( QCVMHeaderSct, _numGlobals ) );
+        
+        // Count of entity fields declared in progs.dat.
         const auto numEntityFields = readProgsUint32( bytes + offsetof( QCVMHeaderSct, _numEntityFields ) );
 
         _vm._progs = std::move( progsBytes );
@@ -140,29 +142,8 @@ public:
 
         _worldHull = worldHull;
 
-        // =============================================================================
-        // NOTE: Calculate edict_t struct layout form progs.dat. Simplify it!
-        const auto fieldSize = static_cast<size_t>( numEntityFields ) * 4;
-        _entityFieldOffset = offsetof( edict_t, v );
-
-        const auto unalignedStride = _entityFieldOffset + fieldSize;
-        const auto alignment = alignof( edict_t );
-
-        _entityStride = ( ( unalignedStride + alignment - 1 ) / alignment ) * alignment;
-
-        const auto maxAlignSize = sizeof( std::max_align_t );
-        const auto storageSize = _entityStride * d_maxEdicts;
-        const auto storageUnits = ( storageSize + maxAlignSize - 1 ) / maxAlignSize;
-
-        _entityStorage = new std::byte[storageUnits * maxAlignSize];
-
-        std::memset( _entityStorage, 0, storageUnits * maxAlignSize );
-
-        _vm._entities = _entityStorage;
-        _vm._lenEntities = storageSize;
-        _vm._entityStride = _entityStride;
-        _vm._entityFieldOffset = _entityFieldOffset;
-        // =============================================================================
+        _entitiesData = std::make_shared<EntitiesDataBlob>( d_maxEdicts, numEntityFields );
+        _vm._entitiesData = _entitiesData;
 
         _tempStrings.fill( '\0' );
         _vm._tempstrings = _tempStrings.data();
@@ -201,7 +182,7 @@ public:
         _spawnMarkerString = *spawnMarkerString;
         _playerString = *playerString;
 
-        _activeEntityCount = 3;
+        _entitiesData->setActiveEntityCount( 3 );
         _time = 1.0f;
         _frameTime = 0.0f;
         _currentCmd = sproto::UserCmdSct{};
@@ -382,7 +363,7 @@ public:
             return result;
         }
 
-        for ( size_t i{ 1 }; i < _activeEntityCount; ++i ) {
+        for ( size_t i{ 1 }; i < _entitiesData->activeEntityCount(); ++i ) {
             const auto entityNumber = static_cast<int32_t>( i );
             auto* entity = edict( entityNumber );
             if ( entity->free ) {
@@ -443,7 +424,7 @@ public:
             return PlayerStateSct{};
         }
 
-        const auto* player = reinterpret_cast<const edict_t*>( _entityStorage + _entityStride * d_clientEntity );
+        const auto* player = _entitiesData->entity( static_cast<size_t>( d_clientEntity ) );
 
         auto state = PlayerStateSct{};
         state._origin = algebra::vector3f{ player->v.origin };
@@ -465,28 +446,28 @@ public:
     }
 
     auto spawnEdict() -> std::expected<int32_t, ResultCodesEnum> {
-        for ( size_t i{ 2 }; i < _activeEntityCount; ++i ) {
+        for ( size_t i{ 2 }; i < _entitiesData->activeEntityCount(); ++i ) {
             const auto number = static_cast<int32_t>( i );
 
             auto* entity = edict( number );
 
             if ( entity->free && ( entity->freetime < 2.0f || _time - entity->freetime > 0.5f ) ) {
-                std::memset( entity, 0, _entityStride );
+                std::memset( entity, 0, _entitiesData->entityStride() );
                 entity->free = false;
 
                 return number;
             }
         }
 
-        if ( _activeEntityCount >= d_maxEdicts ) {
+        if ( _entitiesData->activeEntityCount() >= d_maxEdicts ) {
             log::error( "qc: edict capacity of {} exhausted", d_maxEdicts );
             return std::unexpected( ResultCodesEnum::QCVM_UNKNOWN_ERROR );
         }
 
-        const auto number = static_cast<int32_t>( _activeEntityCount );
-        ++_activeEntityCount;
+        const auto number = static_cast<int32_t>( _entitiesData->activeEntityCount() );
+        _entitiesData->setActiveEntityCount( _entitiesData->activeEntityCount() + 1 );
         auto* entity = edict( number );
-        std::memset( entity, 0, _entityStride );
+        std::memset( entity, 0, _entitiesData->entityStride() );
         entity->free = false;
 
         return number;
@@ -527,8 +508,8 @@ public:
             next = 0;
         }
 
-        for ( size_t i = static_cast<size_t>( next ); i < _activeEntityCount; ++i ) {
-            const auto* entity = reinterpret_cast<const edict_t*>( _entityStorage + i * _entityStride );
+        for ( size_t i = static_cast<size_t>( next ); i < _entitiesData->activeEntityCount(); ++i ) {
+            const auto* entity = _entitiesData->entity( i );
             if ( !entity->free ) {
                 return static_cast<int32_t>( i );
             }
@@ -544,7 +525,7 @@ public:
             return std::unexpected( ResultCodesEnum::QCVM_ARGUMENT_OUT_OF_RANGE );
         }
 
-        for ( size_t i = static_cast<size_t>( start + 1 ); i < _activeEntityCount; ++i ) {
+        for ( size_t i = static_cast<size_t>( start + 1 ); i < _entitiesData->activeEntityCount(); ++i ) {
             auto* entity = edict( static_cast<int32_t>( i ) );
             if ( entity->free ) {
                 continue;
@@ -686,12 +667,13 @@ public:
 
 private:
     auto edict( int32_t entityNumber ) -> edict_t* {
-        return reinterpret_cast<edict_t*>( _entityStorage + static_cast<size_t>( entityNumber ) * _entityStride );
+        //
+        return _entitiesData->entity( static_cast<size_t>( entityNumber ) );
     }
 
     auto validEntityNumber( int32_t entityNumber ) const -> bool {
         //
-        return ( entityNumber >= 0 ) && ( static_cast<size_t>( entityNumber ) < _activeEntityCount );
+        return ( entityNumber >= 0 ) && ( static_cast<size_t>( entityNumber ) < _entitiesData->activeEntityCount() );
     }
 
     auto validActiveEntity( int32_t entityNumber ) const -> bool {
@@ -699,8 +681,7 @@ private:
             return false;
         }
 
-        const auto* entity =
-            reinterpret_cast<const edict_t*>( _entityStorage + static_cast<size_t>( entityNumber ) * _entityStride );
+        const auto* entity = _entitiesData->entity( static_cast<size_t>( entityNumber ) );
 
         return !entity->free;
     }
@@ -875,11 +856,8 @@ public:
     // Tempstrings.
     std::array<char, d_tempStringSize> _tempStrings{};
 
-    // Entitiies list in one raw data blob.
-    std::byte* _entityStorage{};
-    size_t _entityStride{};
-    size_t _entityFieldOffset{};
-    size_t _activeEntityCount{};
+    // Entities data blob shared with the vm.
+    std::shared_ptr<EntitiesDataBlob> _entitiesData{};
 
     //
     QCVM _vm{};
