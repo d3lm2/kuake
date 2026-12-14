@@ -3,6 +3,9 @@ module;
 #include <cstring>
 #include <vector>
 #include <optional>
+#include <string>
+#include <cstdio>
+#include <cstdlib>
 
 export module bsp : entities;
 
