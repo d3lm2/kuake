@@ -5,3 +5,6 @@ export import : qcvmdef;
 export import : qcvm;
 export import : progs;
 export import : cmds;
+export import : world;
+export import : phys;
+export import : move;
