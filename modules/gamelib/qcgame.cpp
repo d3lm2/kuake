@@ -139,13 +139,9 @@ public:
         _vm._progs = _progsBytes.data();
         _vm._lenProgs = _progsBytes.size();
 
-        auto fieldSize = size_t{};
-        auto result = _vm.queryEntityInfo( nullptr, &fieldSize );
-        if ( result != ResultCodesEnum::QCVM_OK ) {
-            return result;
-        }
-
-        // NOTE: Calculate edict_t struc layout form progs.dat.
+        // =============================================================================
+        // NOTE: Calculate edict_t struct layout form progs.dat. Simplify it!
+        const auto fieldSize = static_cast<size_t>( numEntityFields ) * 4;
         _entityFieldOffset = offsetof( edict_t, v );
 
         const auto unalignedStride = _entityFieldOffset + fieldSize;
@@ -155,22 +151,26 @@ public:
 
         const auto storageSize = _entityStride * d_maxEdicts;
         const auto storageUnits = ( storageSize + sizeof( std::max_align_t ) - 1 ) / sizeof( std::max_align_t );
-        _entityStorage = std::make_unique<std::max_align_t[]>( storageUnits );
-        std::memset( _entityStorage.get(), 0, storageUnits * sizeof( std::max_align_t ) );
 
-        _vm._entities = _entityStorage.get();
+        _entityStorage = new std::byte[storageUnits * sizeof( std::max_align_t )];
+
+        std::memset( _entityStorage, 0, storageUnits * sizeof( std::max_align_t ) );
+
+        _vm._entities = _entityStorage;
         _vm._lenEntities = storageSize;
         _vm._entityStride = _entityStride;
         _vm._entityFieldOffset = _entityFieldOffset;
-        // =======================================================
+        // =============================================================================
 
         _tempStrings.fill( '\0' );
         _vm._tempstrings = _tempStrings.data();
         _vm._lenTempstrings = _tempStrings.size();
 
-        result = _vm.init();
-        if ( result != ResultCodesEnum::QCVM_OK ) {
-            return result;
+        {
+            auto result = _vm.init();
+            if ( result != ResultCodesEnum::QCVM_OK ) {
+                return result;
+            }
         }
 
         if ( _vm._numBuiltins != 78 || _vm._lenStrings == 0 ) {
@@ -251,9 +251,11 @@ public:
         _vm._globalsTyped->teamplay = 0.0f;
         _vm._globalsTyped->serverflags = 0.0f;
 
-        result = _vm.run( "worldspawn" );
-        if ( result != ResultCodesEnum::QCVM_OK ) {
-            return result;
+        {
+            auto result = _vm.run( "worldspawn" );
+            if ( result != ResultCodesEnum::QCVM_OK ) {
+                return result;
+            }
         }
 
         _initialized = true;
@@ -439,8 +441,7 @@ public:
             return PlayerStateSct{};
         }
 
-        const auto* entities = reinterpret_cast<const uint8_t*>( _entityStorage.get() );
-        const auto* player = reinterpret_cast<const edict_t*>( entities + _entityStride * d_clientEntity );
+        const auto* player = reinterpret_cast<const edict_t*>( _entityStorage + _entityStride * d_clientEntity );
 
         auto state = PlayerStateSct{};
         state._origin = algebra::vector3f{ player->v.origin };
@@ -524,10 +525,8 @@ public:
             next = 0;
         }
 
-        const auto* entities = reinterpret_cast<const uint8_t*>( _entityStorage.get() );
-
         for ( size_t i = static_cast<size_t>( next ); i < _activeEntityCount; ++i ) {
-            const auto* entity = reinterpret_cast<const edict_t*>( entities + i * _entityStride );
+            const auto* entity = reinterpret_cast<const edict_t*>( _entityStorage + i * _entityStride );
             if ( !entity->free ) {
                 return static_cast<int32_t>( i );
             }
@@ -682,8 +681,7 @@ public:
 
 private:
     auto edict( int32_t entityNumber ) -> edict_t* {
-        auto* entities = reinterpret_cast<uint8_t*>( _entityStorage.get() );
-        return reinterpret_cast<edict_t*>( entities + static_cast<size_t>( entityNumber ) * _entityStride );
+        return reinterpret_cast<edict_t*>( _entityStorage + static_cast<size_t>( entityNumber ) * _entityStride );
     }
 
     auto validEntityNumber( int32_t entityNumber ) const -> bool {
@@ -696,9 +694,8 @@ private:
             return false;
         }
 
-        const auto* entities = reinterpret_cast<const uint8_t*>( _entityStorage.get() );
         const auto* entity =
-            reinterpret_cast<const edict_t*>( entities + static_cast<size_t>( entityNumber ) * _entityStride );
+            reinterpret_cast<const edict_t*>( _entityStorage + static_cast<size_t>( entityNumber ) * _entityStride );
 
         return !entity->free;
     }
@@ -866,10 +863,11 @@ private:
         return ResultCodesEnum::QCVM_OK;
     }
 
+public:
     std::vector<std::byte> _progsBytes{};
     std::array<char, d_tempStringSize> _tempStrings{};
 
-    std::unique_ptr<std::max_align_t[]> _entityStorage{};
+    std::byte* _entityStorage{};
     size_t _entityStride{};
     size_t _entityFieldOffset{};
     size_t _activeEntityCount{};

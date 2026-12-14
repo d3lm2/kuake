@@ -130,7 +130,7 @@ public:
         }
 
         _numFunctions = _header._numFunctions;
-        _functions = reinterpret_cast<QCVMFunctionSct*>( reinterpret_cast<uint8_t*>( _progs ) + _header._ofsFunctions );
+        _functions = reinterpret_cast<QCVMFunctionSct*>( _progs + _header._ofsFunctions );
 
         for ( size_t i{}; i < _numFunctions; ++i ) {
             _functions[i]._firstStatement =
@@ -150,10 +150,10 @@ public:
         }
 
         _lenStrings = _header._lenStrings;
-        _strings = reinterpret_cast<char*>( reinterpret_cast<uint8_t*>( _progs ) + _header._ofsStrings );
+        _strings = reinterpret_cast<char*>( _progs + _header._ofsStrings );
 
         _numFieldVars = _header._numFieldVars;
-        _fieldVars = reinterpret_cast<QCVMVarSct*>( reinterpret_cast<uint8_t*>( _progs ) + _header._ofsFieldVars );
+        _fieldVars = reinterpret_cast<QCVMVarSct*>( _progs + _header._ofsFieldVars );
 
         for ( size_t i{}; i < _numFieldVars; ++i ) {
             _fieldVars[i]._type = little16( _fieldVars[i]._type );
@@ -162,7 +162,7 @@ public:
         }
 
         _numGlobalVars = _header._numGlobalVars;
-        _globalVars = reinterpret_cast<QCVMVarSct*>( reinterpret_cast<uint8_t*>( _progs ) + _header._ofsGlobalVars );
+        _globalVars = reinterpret_cast<QCVMVarSct*>( _progs + _header._ofsGlobalVars );
 
         for ( size_t i{}; i < _numGlobalVars; ++i ) {
             _globalVars[i]._type = little16( _globalVars[i]._type );
@@ -172,7 +172,7 @@ public:
 
         // Initialize raw globals vars blob.
         _numGlobals = _header._numGlobals;
-        _globals = reinterpret_cast<QCVMGlobal*>( reinterpret_cast<uint8_t*>( _progs ) + _header._ofsGlobals );
+        _globals = reinterpret_cast<QCVMGlobal*>( _progs + _header._ofsGlobals );
 
         for ( size_t i{}; i < _numGlobals; ++i ) {
             _globals[i]._ui = little32( _globals[i]._ui );
@@ -186,24 +186,6 @@ public:
 
         // Register QuakeC builtins.
         _numBuiltins = registerBuiltins();
-
-        return ResultCodesEnum::QCVM_OK;
-    }
-
-    auto queryEntityInfo( size_t* numFields, size_t* size ) -> ResultCodesEnum {
-        if ( !_progs || _lenProgs < sizeof( QCVMHeaderSct ) ) {
-            return ResultCodesEnum::QCVM_INVALID_PROGS;
-        }
-
-        const auto* header = reinterpret_cast<const QCVMHeaderSct*>( _progs );
-
-        if ( numFields ) {
-            *numFields = static_cast<size_t>( little32( header->_numEntityFields ) );
-        }
-
-        if ( size ) {
-            *size = static_cast<size_t>( little32( header->_numEntityFields ) ) * 4;
-        }
 
         return ResultCodesEnum::QCVM_OK;
     }
@@ -954,10 +936,10 @@ public:
 
 public:
     size_t _lenProgs{};
-    void* _progs{};
+    std::byte* _progs{};
 
     size_t _lenEntities{};
-    void* _entities{};
+    std::byte* _entities{};
     size_t _entityStride{};
     size_t _entityFieldOffset{};
 
