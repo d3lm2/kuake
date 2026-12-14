@@ -23,6 +23,7 @@ import protocol;
 import algebra;
 import engcontrol;
 import log;
+
 import : qcvm;
 import : qcvmdef;
 import : world;
@@ -111,10 +112,13 @@ auto qcGameStateCallback( QCVM* vm, float frame, int32_t think, void* user ) -> 
 export struct QCGame final {
 public:
     QCGame() = default;
+
     QCGame( const QCGame& rhs ) = delete;
     QCGame( QCGame&& rhs ) = delete;
+
     auto operator=( const QCGame& rhs ) -> QCGame& = delete;
     auto operator=( QCGame&& rhs ) -> QCGame& = delete;
+
     ~QCGame() = default;
 
     auto initialize( std::vector<std::byte> progsBytes, std::string_view mapName, const HullSct& worldHull,
@@ -271,12 +275,14 @@ public:
         if ( !_initialized ) {
             return ResultCodesEnum::QCVM_INVALID_PROGS;
         }
+
         if ( _playerSpawned ) {
             return ResultCodesEnum::QCVM_OK;
         }
 
         auto* player = edict( d_clientEntity );
         clearEntityVars( player );
+
         player->free = false;
         player->v.colormap = 1.0f;
         player->v.team = 1.0f;
@@ -299,6 +305,7 @@ public:
 
         globals->self = d_clientEntity;
         globals->time = _time;
+
         result = runGlobal( globals->ClientConnect );
         if ( result != ResultCodesEnum::QCVM_OK ) {
             return result;
@@ -306,6 +313,7 @@ public:
 
         globals->self = d_clientEntity;
         globals->time = _time;
+
         result = runGlobal( globals->PutClientInServer );
         if ( result != ResultCodesEnum::QCVM_OK ) {
             return result;
@@ -325,32 +333,31 @@ public:
         return ResultCodesEnum::QCVM_OK;
     }
 
-    auto submitUserCmd( const sproto::UserCmdSct& cmd ) -> void {
-        _currentCmd = cmd;
-    }
+    auto submitUserCmd( const sproto::UserCmdSct& cmd ) -> void { _currentCmd = cmd; }
 
     auto runFrame( float dt ) -> ResultCodesEnum {
         if ( !_initialized || !_playerSpawned ) {
             return ResultCodesEnum::QCVM_UNKNOWN_ERROR;
         }
 
-        auto* globals = _vm._globalsTyped;
         auto* player = edict( d_clientEntity );
         if ( player->free ) {
             return ResultCodesEnum::QCVM_UNKNOWN_ERROR;
         }
 
         _frameTime = dt;
-        globals->frametime = _frameTime;
-        globals->time = _time;
+        _vm._globalsTyped->frametime = _frameTime;
+        _vm._globalsTyped->time = _time;
 
         for ( size_t i{}; i < algebra::vector3f::size; ++i ) {
             player->v.v_angle[i] = _currentCmd._viewAngles[i];
         }
+
         player->v.button0 = 0.0f;
         if ( ( _currentCmd._buttons & sproto::d_buttonAttack ) != 0 ) {
             player->v.button0 = 1.0f;
         }
+
         player->v.button2 = 0.0f;
         if ( ( _currentCmd._buttons & sproto::d_buttonJump ) != 0 ) {
             player->v.button2 = 1.0f;
@@ -368,10 +375,11 @@ public:
             player->v.angles[2] = 0.0f;
         }
 
-        globals->self = d_worldEntity;
-        globals->other = d_worldEntity;
-        globals->time = _time;
-        auto result = runGlobal( globals->StartFrame );
+        _vm._globalsTyped->self = d_worldEntity;
+        _vm._globalsTyped->other = d_worldEntity;
+        _vm._globalsTyped->time = _time;
+
+        auto result = runGlobal( _vm._globalsTyped->StartFrame );
         if ( result != ResultCodesEnum::QCVM_OK ) {
             return result;
         }
@@ -384,9 +392,10 @@ public:
             }
 
             if ( entityNumber == d_clientEntity ) {
-                globals->self = d_clientEntity;
-                globals->time = _time;
-                result = runGlobal( globals->PlayerPreThink );
+                _vm._globalsTyped->self = d_clientEntity;
+                _vm._globalsTyped->time = _time;
+
+                result = runGlobal( _vm._globalsTyped->PlayerPreThink );
                 if ( result != ResultCodesEnum::QCVM_OK ) {
                     return result;
                 }
@@ -401,14 +410,16 @@ public:
 
                 player->v.waterlevel = 0.0f;
                 player->v.watertype = 0.0f;
+
                 auto state = stateFromEdict( player );
+
                 playerPhysicsClient( state, dt, _worldHull );
                 writePhysicsState( player, state );
                 linkEdict( d_clientEntity );
 
-                globals->self = d_clientEntity;
-                globals->time = _time;
-                result = runGlobal( globals->PlayerPostThink );
+                _vm._globalsTyped->self = d_clientEntity;
+                _vm._globalsTyped->time = _time;
+                result = runGlobal( _vm._globalsTyped->PlayerPostThink );
                 if ( result != ResultCodesEnum::QCVM_OK ) {
                     return result;
                 }
@@ -421,7 +432,8 @@ public:
         }
 
         _time += dt;
-        globals->time = _time;
+        _vm._globalsTyped->time = _time;
+
         return ResultCodesEnum::QCVM_OK;
     }
 
@@ -577,9 +589,7 @@ public:
 
         const auto* name = _vm.stringFromOffset( stringOffset );
         const auto found = std::find_if( _modelPrecaches.begin(), _modelPrecaches.end(),
-                                         [name]( const std::string& candidate ) -> bool {
-                                             return candidate == name;
-                                         } );
+                                         [name]( const std::string& candidate ) -> bool { return candidate == name; } );
         if ( found == _modelPrecaches.end() ) {
             log::error( "qc: setmodel without precache: {}", name );
             return ResultCodesEnum::QCVM_UNKNOWN_ERROR;
@@ -596,13 +606,9 @@ public:
         return linkEdict( entityNumber );
     }
 
-    auto precacheModel( std::string_view name ) -> ResultCodesEnum {
-        return precacheName( _modelPrecaches, name );
-    }
+    auto precacheModel( std::string_view name ) -> ResultCodesEnum { return precacheName( _modelPrecaches, name ); }
 
-    auto precacheSound( std::string_view name ) -> ResultCodesEnum {
-        return precacheName( _soundPrecaches, name );
-    }
+    auto precacheSound( std::string_view name ) -> ResultCodesEnum { return precacheName( _soundPrecaches, name ); }
 
     auto setSpawnParms( int32_t entityNumber ) -> ResultCodesEnum {
         if ( entityNumber != d_clientEntity || !validActiveEntity( entityNumber ) ) {
@@ -613,9 +619,7 @@ public:
         return ResultCodesEnum::QCVM_OK;
     }
 
-    auto randomValue() -> float {
-        return std::generate_canonical<float, std::numeric_limits<float>::digits>( _rng );
-    }
+    auto randomValue() -> float { return std::generate_canonical<float, std::numeric_limits<float>::digits>( _rng ); }
 
     auto cvarValue( std::string_view name ) const -> float {
         const auto* cvar = EngControl::cvar()->findVar( name );
@@ -667,7 +671,8 @@ private:
         }
 
         const auto* entities = reinterpret_cast<const uint8_t*>( _entityStorage.get() );
-        const auto* entity = reinterpret_cast<const edict_t*>( entities + static_cast<size_t>( entityNumber ) * _entityStride );
+        const auto* entity =
+            reinterpret_cast<const edict_t*>( entities + static_cast<size_t>( entityNumber ) * _entityStride );
         return !entity->free;
     }
 
@@ -803,9 +808,8 @@ private:
             return ResultCodesEnum::QCVM_ARGUMENT_OUT_OF_RANGE;
         }
 
-        const auto found = std::find_if( table.begin(), table.end(), [name]( const std::string& candidate ) -> bool {
-            return candidate == name;
-        } );
+        const auto found = std::find_if( table.begin(), table.end(),
+                                         [name]( const std::string& candidate ) -> bool { return candidate == name; } );
         if ( found != table.end() ) {
             return ResultCodesEnum::QCVM_OK;
         }
@@ -821,21 +825,30 @@ private:
     std::vector<std::byte> _progsBytes{};
     std::array<char, d_tempStringSize> _tempStrings{};
     std::unique_ptr<std::max_align_t[]> _entityStorage{};
+
     size_t _entityStride{};
     size_t _entityFieldOffset{};
     size_t _activeEntityCount{};
+
     QCVM _vm{};
+
     HullSct _worldHull{};
+
     float _time{ 1.0f };
     float _frameTime{};
+
     sproto::UserCmdSct _currentCmd{};
+
     std::array<float, d_spawnParmCount> _spawnParms{};
     std::vector<std::string> _modelPrecaches{};
     std::vector<std::string> _soundPrecaches{};
     std::array<std::string, d_lightStyleCount> _lightStyles{};
+
     std::mt19937 _rng{ std::random_device{}() };
+
     bool _playerSpawned{};
     bool _initialized{};
+
     int32_t _worldspawnString{};
     int32_t _spawnMarkerString{};
     int32_t _playerString{};
