@@ -125,6 +125,7 @@ export struct QCVM;
 export struct QCGame;
 
 // Builtin function pointer - `void foo(QCVM*, QCGame* gm)`
+// TODO: Maybe pass simple QCGame? vm already accesible from it.
 export using QCVMBuiltinCallbackType = ResultCodesEnum ( * )( QCVM*, QCGame* );
 
 // NOTE: What the fuck is state callback?
@@ -200,6 +201,8 @@ export union QCVMEval {
 export constexpr auto d_qcvmStackDepth = int32_t{ 32 };
 export constexpr auto d_qcvmLocalStackDepth = int32_t{ 2048 };
 
+// Аргументы записываются в фиксированные
+// слоты OFS_PARM0–OFS_PARM7 в pr_globals перед вызовом функции.
 constexpr auto d_ofsNull = int32_t{ 0 };
 constexpr auto d_ofsReturn = int32_t{ 1 };
 constexpr auto d_ofsParm0 = int32_t{ 4 };

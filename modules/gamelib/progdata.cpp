@@ -333,8 +333,11 @@ private:
 
     std::span<QCVMVarSct> _fieldVars{};
     std::span<QCVMVarSct> _globalVars{};
-    std::span<QCVMGlobal> _globals{};
 
+    // Плоский массив 32-битных слов (eval_t — float, int, string offset, function index,
+    // edict offset или три float подряд для vector). Туда попадают глобальные переменные,
+    // константы и параметры/возвраты функций.
+    std::span<QCVMGlobal> _globals{};
     globalvars_t* _globalsTyped{};
 };
 

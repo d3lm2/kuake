@@ -71,10 +71,18 @@ export struct TcpConnection final {
     }
 
     Scheduler* _scheduler{ nullptr };
+
+    // uv_tcp_t* можно безопасно приводить к (uv_stream_t*) для
+    // операций чтения/записи и к (uv_handle_t*) для закрытия
+    // или настройки таймеров.
     uv_tcp_t _handle{};
+
     std::shared_ptr<TcpConnection>* _lifetime{ nullptr };
+
+    // TODO: remove it from here - it is coroutine internals.
     TcpReadAwaitable* _readOperation{ nullptr };
     TcpWriteAwaitable* _writeOperation{ nullptr };
+
     bool _initialized{ false };
     bool _closing{ false };
 };
@@ -357,9 +365,8 @@ auto startWrite( TcpWriteAwaitable* operation ) -> void {
     operation->_request.data = operation;
     auto buffer = uv_buf_init( reinterpret_cast<char*>( operation->_bytes.data() ),
                                static_cast<unsigned int>( operation->_bytes.size() ) );
-    const auto status = static_cast<UVStatus>( uv_write( &operation->_request,
-                                                        reinterpret_cast<uv_stream_t*>( &connection->_handle ), &buffer, 1,
-                                                        writeCallback ) );
+    const auto status = static_cast<UVStatus>( uv_write(
+        &operation->_request, reinterpret_cast<uv_stream_t*>( &connection->_handle ), &buffer, 1, writeCallback ) );
     if ( status != UVStatus::OK ) {
         operation->_request.data = nullptr;
         completeWrite( operation, status );

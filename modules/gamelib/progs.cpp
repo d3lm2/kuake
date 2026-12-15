@@ -28,6 +28,11 @@ union eval_s {
 
 constexpr auto d_maxEntLeafs = size_t{ 32 };
 
+// Каждая сущность на карте или в мире представлена
+// структурой edict_t, содержащей служебные поля
+// движка и блок полей QuakeC (entvars_t / массив float в конце структуры).
+// В QuakeC указатель на сущность (entity) — это смещение edict_t
+// относительно начала массива сущностей (pr_edicts).
 export struct edict_s {
     bool free; /* don't modify directly, use ED_AddToFreeList/ED_RemoveFromFreeList */
     link_t freechain;

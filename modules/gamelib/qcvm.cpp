@@ -537,6 +537,11 @@ public:
     }
 
 private:
+    // Цикл выполнения (PR_ExecuteProgram).
+    //
+    // Виртуальная машина работает как регистрово-подобная/адресная машина
+    // над плоским массивом pr_globals: инструкции читают и
+    // пишут значения по индексам a, b, c, а c часто служит адресом результата.
     auto executeProgram() -> ResultCodesEnum {
         while ( true ) {
             auto result = step();
@@ -681,6 +686,11 @@ private:
         return reinterpret_cast<uint32_t*>( entity + _entitiesData->entityFieldOffset() ) + o;
     }
 
+    // Отрицательные номера функций в таблице функций (first_statement < 0) обозначают
+    // нативные C-функции движка (например, спавн сущностей, трассировку лучей,
+    // звук, работу со строками и математику). При вызове такого builtin VM
+    // передаёт управление соответствующему C-обработчику по индексу в массиве pr_builtins.
+    //
     // Return registered builins count.
     [[maybe_unused]]
     auto registerBuiltins() -> size_t;
