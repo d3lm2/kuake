@@ -5,7 +5,6 @@ module;
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#include <memory>
 #include <utility>
 #include <vector>
 
@@ -30,14 +29,19 @@ constexpr auto d_bspVertexFloats = size_t{ 11 };
 // ============================== BspBuffer ===================================
 // ============================================================================
 
-// Vulkan vertex buffer for a parsed Quake 1 BSP map. All renderable faces are
-// stored in ONE device-local buffer as an expanded (non-indexed) triangle-list
-// vertex stream, uploaded once at construction. The input is the processed
-// face geometry of Bsp::faceGeometry(): flat triangle lists, three
-// consecutive vertices per triangle, with lightmap coordinates already baked
-// into each vertex. Faces skipped by the parser contribute nothing.
+// Vulkan vertex buffer for a parsed Quake 1 BSP map.
 //
-// Vertex layout is one interleaved binding of 11 floats per vertex:
+// All renderable faces are stored in ONE device-local buffer as an
+// expanded (non-indexed) triangle-list vertex stream, uploaded once
+// at construction.
+//
+// The input is the processed face geometry of Bsp::faceGeometry().
+// Flat triangle lists, three consecutive vertices per triangle, with
+// lightmap coordinates already baked into each vertex.
+// Faces skipped by the parser contribute nothing.
+//
+// Vertex layout is one interleaved binding of 11 floats per vertex.
+//
 // pos3 + normal3 + uv2 + lmuv2 + texidx (44 bytes, the texidx tail is a raw
 // R32_UINT texture index bit-cast into the float stream).
 export struct BspBuffer final {
@@ -121,8 +125,9 @@ export struct BspBuffer final {
     }
 
 private:
-    // Staging to device-local upload, mirrors the MdlBuffer pattern: a
-    // mapped CPU-only staging buffer filled from the vertex vector, one
+    // Staging to device-local upload.
+    //
+    // A mapped CPU-only staging buffer filled from the vertex vector, one
     // blocking copy scope and an immediate staging teardown.
     auto upload( const std::vector<float>& vertices ) -> void {
         const auto totalSize = vertices.size() * sizeof( float );

@@ -106,7 +106,8 @@ public:
         const auto parsed = parse();
 
         if ( !parsed.has_value() ) {
-            throw tire::bad_quake_resource{ mdlParseErrorMessage( parsed.error(), _mdlHeader, _data.size(), _offset ) };
+            throw exception::bad_quake_resource{
+                mdlParseErrorMessage( parsed.error(), _mdlHeader, _data.size(), _offset ) };
         }
     }
 

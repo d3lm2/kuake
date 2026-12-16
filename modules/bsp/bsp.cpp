@@ -20,6 +20,7 @@ export module bsp : bsp;
 
 import algebra;
 import log;
+import common;
 
 import : bspdef;
 import : bsplumps;
@@ -82,27 +83,27 @@ auto readLump( std::span<const std::byte> data, const BspLumpEntry& entry )
 export auto bspParseErrorMessage( BspParseError error, int32_t version ) -> std::string {
     switch ( error ) {
         case BspParseError::DATA_TOO_SMALL: {
-            return std::format( "bsp: data too small: header requires {} bytes", sizeof( BspHeader ) );
+            return std::format( "data too small: header requires {} bytes", sizeof( BspHeader ) );
         }
 
         case BspParseError::BAD_VERSION: {
-            return std::format( "bsp: unsupported version: {}, expected {}", version, d_bspVersion );
+            return std::format( "unsupported version: {}, expected {}", version, d_bspVersion );
         }
 
         case BspParseError::TRUNCATED_DATA: {
-            return std::format( "bsp: truncated data, lump or texture data exceeds file bounds" );
+            return std::format( "truncated data, lump or texture data exceeds file bounds" );
         }
 
         case BspParseError::BAD_LUMP_SIZE: {
-            return std::format( "bsp: lump size is not a multiple of the element size" );
+            return std::format( "lump size is not a multiple of the element size" );
         }
 
         case BspParseError::BAD_REFERENCE: {
-            return std::format( "bsp: index reference out of range" );
+            return std::format( "index reference out of range" );
         }
 
         default: {
-            return std::format( "bsp: unknown parsing error" );
+            return std::format( "unknown parsing error" );
         }
     }
 }
@@ -121,7 +122,7 @@ public:
         const auto parsed = parse();
 
         if ( !parsed.has_value() ) {
-            throw std::runtime_error( bspParseErrorMessage( parsed.error(), _bspHeader._version ) );
+            throw exception::bad_quake_resource( bspParseErrorMessage( parsed.error(), _bspHeader._version ) );
         }
     }
 
@@ -592,19 +593,26 @@ private:
         return {};
     }
 
-    // Computes the lightmap atlas from the parsed face geometry: per-face
-    // luxel extents, shelf packing into the fixed width atlas and expansion
-    // of the style 0 lightmap samples to RGBA. Faces skipped by the parser,
-    // degenerate faces and faces without a lightmap keep an unlit block and
-    // sample the shared white texel at atlas (0, 0), which the shelf packer
-    // reserves and the pre-fill keeps fullbright.
+    // Computes the lightmap atlas from the parsed face geometry.
+    //
+    // Per-face luxel extents, shelf packing into the fixed width atlas and expansion
+    // of the style 0 lightmap samples to RGBA.
+    //
+    // Faces skipped by the parser degenerate faces and faces without
+    // a lightmap keep an unlit block and sample the shared white texel
+    // at atlas (0, 0), which the shelf packer reserves and the pre-fill
+    // keeps fullbright.
     auto buildLightmapAtlas() -> BspLightmapAtlas {
         // Per-face lightmap block bookkeeping, index aligned with the face
-        // arrays; entries with _lit == false use the shared white texel.
+        // arrays.
+        //
+        /// Entries with _lit == false use the shared white texel.
         auto blocks = std::vector<BspLightmapBlock>{};
         blocks.resize( _faceGeometry.size() );
 
-        // Pass one: compute the raw texcoord extents and the 16-unit grid
+        // Pass one.
+        //
+        // Compute the raw texcoord extents and the 16-unit grid
         // block dimensions of every lightmapped face, then shelf pack the
         // blocks into the fixed width atlas to obtain positions and the
         // total atlas height.
@@ -722,7 +730,9 @@ private:
         auto atlasPixels = std::vector<uint8_t>{};
         atlasPixels.resize( atlasTexelCount * 4, 255 );
 
-        // Pass two: copy the style 0 lightmap samples of every lit face into
+        // Pass two.
+        //
+        // Copy the style 0 lightmap samples of every lit face into
         // its atlas block, expanding the single byte brightness samples to
         // RGBA with r = g = b = sample and full alpha.
         for ( size_t i{ 0 }; i < _faceGeometry.size(); ++i ) {
@@ -769,7 +779,9 @@ private:
     }
 
     // Expands every BspFace into render ready vertices. Positions are kept in
-    // raw quake orientation: the engine world convention is Z-up (fly camera
+    // raw quake orientation.
+    //
+    // The engine world convention is Z-up (fly camera
     // zenith, server snapshot origins and mdl geometry all use it), so a GL
     // orientation flip here would lay the map on its side. Normals come from
     // the face plane in the same quake orientation, the _side field is
@@ -894,12 +906,15 @@ private:
     }
 
     // Bakes the per-face fan vertex lists into flat triangle lists with
-    // lightmap atlas coordinates: every face with at least three fan
-    // vertices is triangulated as (v0, vi, vi+1) and each output vertex
-    // copies position, normal and texture coordinate from its fan vertex,
-    // mapping the raw texcoord into the face atlas block with a half texel
-    // inset; unlit faces sample the center of the shared white texel at
-    // (0, 0). Faces skipped by the parser and degenerate faces keep an
+    // lightmap atlas coordinates.
+    //
+    // Every face with at least three fan vertices is triangulated
+    // as (v0, vi, vi+1) and each output vertex copies position, normal
+    // and texture coordinate from its fan vertex. Mapping the raw texcoord
+    // into the face atlas block with a half texel inset. Unlit faces
+    // sample the center of the shared white texel at(0, 0).
+    //
+    // Faces skipped by the parser and degenerate faces keep an
     // empty triangle list.
     auto processFaceGeometry() -> void {
         const auto& atlas = _lightmapAtlas;
@@ -969,11 +984,14 @@ private:
     }
 
     // Parses the entity lump text into a list of key/value entities
-    // (ED_ParseEdict parity): one brace block per entity, "key" "value" pairs,
-    // keys and values truncated to the engine limits. Stray tokens between
-    // blocks are tolerated, an unterminated block keeps what was parsed.
+    // (ED_ParseEdict).
+    //
+    // One brace block per entity, "key" "value" pairs, keys and values
+    // truncated to the engine limits. Stray tokens between blocks are
+    // tolerated, an unterminated block keeps what was parsed.
     auto parseEntities( std::string_view text ) -> std::vector<EntityRawData> {
         // COM_Parse style tokenizer for the entity text.
+        //
         // Skips whitespace, reads quoted strings with the
         // quotes stripped and single character braces.
         // Advances the read position, nullopt at end of input.

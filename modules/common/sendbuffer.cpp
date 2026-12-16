@@ -16,13 +16,7 @@ namespace tire::common {
 // ============= SendBuffer ===================================================
 // ============================================================================
 
-// Persistent fixed-capacity send buffer for the game plane: writes append
-// in place, an overflown write is silently dropped and check() reports the
-// overflow with a single call, data() exposes the written region as a span
-// and flush() resets the write index for the next message. Wire encoding
-// parity with the old msgcodec writers is required: little-endian uint32,
-// float via bit_cast and strings with one trailing NUL byte.
-
+// Persistent fixed-capacity send buffer.
 export struct SendBuffer final {
     SendBuffer() = default;
 

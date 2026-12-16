@@ -12,9 +12,7 @@ namespace tire {
 constexpr auto d_fnvOffsetBasis64 = uint64_t{ 0xCBF29CE484222325 };
 constexpr auto d_fnvPrime64 = uint64_t{ 0x100000001B3 };
 
-// Computes the 64-bit FNV-1a hash over the given bytes; uint64_t arithmetic
-// wraps modulo 2^64, which replaces the Python 64-bit mask, and an empty
-// span yields the offset basis.
+// Computes the 64-bit FNV-1a hash over the given bytes.
 export auto fnv1a64( std::span<const std::byte> data ) -> uint64_t {
     auto hash = d_fnvOffsetBasis64;
 
