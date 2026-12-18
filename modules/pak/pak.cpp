@@ -1,18 +1,18 @@
 
 module;
 
-#include <vector>
 #include <algorithm>
-#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <optional>
 #include <string_view>
-#include <unordered_map>
 #include <cstddef>
 #include <cstring>
+#include <unordered_map>
 
 export module pak : pak;
+
+import common;
 
 import : structs;
 
@@ -66,6 +66,7 @@ public:
 
     Pak( const Pak& rhs ) = delete;
     Pak( Pak&& rhs ) noexcept = default;
+
     auto operator=( const Pak& rhs ) -> Pak& = delete;
     auto operator=( Pak&& rhs ) noexcept -> Pak& = default;
 
@@ -144,12 +145,12 @@ private:
     // Called in constructor.
     auto parseDirectory( size_t dirOffset, size_t dirSize ) -> void {
         if ( ( dirSize % d_pakEntrySize ) != 0 ) {
-            throw std::runtime_error( std::format( "pak: directory size {} is not a multiple of {}: {}", dirSize,
-                                                   d_pakEntrySize, _path.string() ) );
+            throw exception::bad_quake_resource( std::format( "directory size {} is not a multiple of {}: {}", dirSize,
+                                                              d_pakEntrySize, _path.string() ) );
         }
 
         if ( ( dirOffset + dirSize ) > _fileSize ) {
-            throw std::runtime_error( std::format( "pak: truncated directory: {}", _path.string() ) );
+            throw exception::bad_quake_resource( std::format( "truncated directory: {}", _path.string() ) );
         }
 
         auto dirBytes = std::vector<std::byte>{};
@@ -161,7 +162,7 @@ private:
             _pakFile.read( reinterpret_cast<char*>( dirBytes.data() ), static_cast<std::streamsize>( dirSize ) );
 
             if ( !_pakFile ) {
-                throw std::runtime_error( std::format( "pak: short read on file: {}", _path.string() ) );
+                throw exception::bad_quake_resource( std::format( "short read on file: {}", _path.string() ) );
             }
         }
 
