@@ -57,7 +57,7 @@ export struct LevelServer final : Level {
             throw std::runtime_error( "levelserver: progs.dat not found in loaded paks" );
         }
 
-        _game = std::make_unique<QCGame>();
+        _game = std::make_unique<GameLib>();
         const auto result = _game->initialize( std::move( *progsBytes ), levelName, worldHull(), *spawnEntity );
         if ( result != ResultCodesEnum::QCVM_OK ) {
             throw std::runtime_error(
@@ -131,7 +131,7 @@ private:
     std::vector<BspPlane> _planes{};
     std::vector<BspClipNodeShort> _clipNodes{};
     std::vector<BspModel> _models{};
-    std::unique_ptr<QCGame> _game{};
+    std::unique_ptr<GameLib> _game{};
 };
 
 }  // namespace tire

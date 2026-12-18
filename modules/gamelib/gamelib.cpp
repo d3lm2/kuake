@@ -20,7 +20,7 @@ module;
 
 #include "progdefs.h"
 
-export module gamelib : qcgame;
+export module gamelib : gamelib;
 
 import protocol;
 import algebra;
@@ -53,23 +53,23 @@ constexpr auto d_movetypePush = float{ 7.0f };
 constexpr auto d_flOnground = int32_t{ 512 };
 constexpr auto d_flJumpReleased = int32_t{ 4096 };
 
-auto qcGameStateCallback( QCVM* vm, float frame, int32_t think, void* user ) -> ResultCodesEnum;
+auto gameLibStateCallback( QCVM* vm, float frame, int32_t think, void* user ) -> ResultCodesEnum;
 
 // ============================================================================
-// ============== QCGame ======================================================
+// ============== GameLib =====================================================
 // ============================================================================
 
-export struct QCGame final {
+export struct GameLib final {
 public:
-    QCGame() = default;
+    GameLib() = default;
 
-    QCGame( const QCGame& rhs ) = delete;
-    QCGame( QCGame&& rhs ) = delete;
+    GameLib( const GameLib& rhs ) = delete;
+    GameLib( GameLib&& rhs ) = delete;
 
-    auto operator=( const QCGame& rhs ) -> QCGame& = delete;
-    auto operator=( QCGame&& rhs ) -> QCGame& = delete;
+    auto operator=( const GameLib& rhs ) -> GameLib& = delete;
+    auto operator=( GameLib&& rhs ) -> GameLib& = delete;
 
-    ~QCGame() = default;
+    ~GameLib() = default;
 
     auto initialize( std::vector<std::byte> progsBytes, std::string_view mapName, const HullSct& worldHull,
                      const EntityRawData& spawnEntity ) -> ResultCodesEnum {
@@ -121,7 +121,7 @@ public:
             builtin._user = this;
         }
 
-        _vm._stateCallback = qcGameStateCallback;
+        _vm._stateCallback = gameLibStateCallback;
         _vm._stateCallbackUser = this;
 
         registerCvars();
@@ -834,11 +834,13 @@ public:
     int32_t _playerString{};
 };
 
-auto qcGameStateCallback( QCVM* vm, float frame, int32_t think, void* user ) -> ResultCodesEnum {
-    auto* game = static_cast<QCGame*>( user );
+auto gameLibStateCallback( QCVM* vm, float frame, int32_t think, void* user ) -> ResultCodesEnum {
+    auto* game = static_cast<GameLib*>( user );
+
     if ( game == nullptr || vm == nullptr ) {
         return ResultCodesEnum::QCVM_NULL_POINTER;
     }
+
     return game->setState( vm->_progData->globalsTyped()->self, frame, think );
 }
 

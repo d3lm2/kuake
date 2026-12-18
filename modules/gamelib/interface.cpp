@@ -7,7 +7,7 @@ export import : entitiesdatablob;
 export import : tempstrings;
 export import : qcvm;
 export import : progs;
-export import : qcgame;
+export import : gamelib;
 export import : cmds;
 export import : world;
 export import : phys;

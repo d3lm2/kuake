@@ -28,6 +28,7 @@ public:
         //
         // Byte size of all entity fields declared in progs.dat.
         const auto fieldSize = numEntityFields * 4;
+
         // Stride before alignment: edict header plus entity fields.
         const auto unalignedStride = _entityFieldOffset + fieldSize;
         const auto alignment = alignof( edict_t );

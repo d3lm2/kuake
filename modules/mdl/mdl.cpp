@@ -119,27 +119,32 @@ public:
 
     ~Mdl() = default;
 
-    [[nodiscard]] auto header() const -> MdlHeader {
+    [[nodiscard]]
+    auto header() const -> MdlHeader {
         //
         return _mdlHeader;
     }
 
-    [[nodiscard]] auto skins() const -> std::vector<MdlSkin> {
+    [[nodiscard]]
+    auto skins() const -> std::vector<MdlSkin> {
         //
         return _skins;
     }
 
-    [[nodiscard]] auto texCoords() const -> std::vector<MdlTexCoord> {
+    [[nodiscard]]
+    auto texCoords() const -> std::vector<MdlTexCoord> {
         //
         return _texCoords;
     }
 
-    [[nodiscard]] auto triangles() const -> std::vector<MdlTriangle> {
+    [[nodiscard]]
+    auto triangles() const -> std::vector<MdlTriangle> {
         //
         return _triangles;
     }
 
-    [[nodiscard]] auto frames() const -> std::vector<MdlFrame> {
+    [[nodiscard]]
+    auto frames() const -> std::vector<MdlFrame> {
         //
         return _frames;
     }

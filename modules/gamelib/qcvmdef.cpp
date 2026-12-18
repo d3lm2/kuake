@@ -122,11 +122,11 @@ enum class OpcodeEnum : uint16_t {
 };
 
 export struct QCVM;
-export struct QCGame;
+export struct GameLib;
 
-// Builtin function pointer - `void foo(QCVM*, QCGame* gm)`
+// Builtin function pointer - `void foo(QCVM*, GameLib* gm)`
 // TODO: Maybe pass simple QCGame? vm already accesible from it.
-export using QCVMBuiltinCallbackType = ResultCodesEnum ( * )( QCVM*, QCGame* );
+export using QCVMBuiltinCallbackType = ResultCodesEnum ( * )( QCVM*, GameLib* );
 
 // NOTE: What the fuck is state callback?
 export using QCVMStateCallbackType = ResultCodesEnum ( * )( QCVM*, float, int32_t, void* );
@@ -134,7 +134,7 @@ export using QCVMStateCallbackType = ResultCodesEnum ( * )( QCVM*, float, int32_
 export struct QCVMBuiltinSct {
     const char* _name;
     QCVMBuiltinCallbackType _func;
-    QCGame* _user;
+    GameLib* _user;
 };
 
 export struct QCVMHeaderSct {
