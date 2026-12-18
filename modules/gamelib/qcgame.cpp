@@ -256,6 +256,7 @@ public:
 
         if ( player->free || player->v.movetype != d_movetypeWalk || player->v.solid != d_solidSlidebox ) {
             log::error( "qc: PutClientInServer did not produce an active walk/slidebox player" );
+
             return ResultCodesEnum::QCVM_UNKNOWN_ERROR;
         }
 
@@ -326,6 +327,7 @@ public:
 
         for ( size_t i{ 1 }; i < _entitiesData->activeEntityCount(); ++i ) {
             const auto entityNumber = static_cast<int32_t>( i );
+
             auto* entity = edict( entityNumber );
             if ( entity->free ) {
                 continue;

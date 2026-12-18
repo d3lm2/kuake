@@ -36,7 +36,7 @@ public:
 
         const auto maxAlignSize = sizeof( std::max_align_t );
         const auto storageSize = _entityCapacity * _entityStride;
-        
+
         // Max-aligned allocation units covering the whole storage.
         const auto storageUnits = ( storageSize + maxAlignSize - 1 ) / maxAlignSize;
 
@@ -56,26 +56,31 @@ public:
         delete[] _entityStorage;
     }
 
+    [[nodiscard]]
     auto entityCapacity() const -> size_t {
         //
         return _entityCapacity;
     }
 
+    [[nodiscard]]
     auto storageSize() const -> size_t {
         //
         return _entityCapacity * _entityStride;
     }
 
+    [[nodiscard]]
     auto entityStride() const -> size_t {
         //
         return _entityStride;
     }
 
+    [[nodiscard]]
     auto entityFieldOffset() const -> size_t {
         //
         return _entityFieldOffset;
     }
 
+    [[nodiscard]]
     auto activeEntityCount() const -> size_t {
         //
         return _activeEntityCount;
@@ -91,6 +96,7 @@ public:
         return _entityStorage;
     }
 
+    [[nodiscard]]
     auto entityStorage() const -> const std::byte* {
         //
         return _entityStorage;
@@ -101,6 +107,7 @@ public:
         return _entityStorage + entityIndex * _entityStride;
     }
 
+    [[nodiscard]]
     auto entityBytes( size_t entityIndex ) const -> const std::byte* {
         //
         return _entityStorage + entityIndex * _entityStride;
@@ -111,6 +118,7 @@ public:
         return reinterpret_cast<edict_t*>( _entityStorage + entityIndex * _entityStride );
     }
 
+    [[nodiscard]]
     auto entity( size_t entityIndex ) const -> const edict_t* {
         //
         return reinterpret_cast<const edict_t*>( _entityStorage + entityIndex * _entityStride );
