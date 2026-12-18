@@ -31,7 +31,7 @@ public:
         , _cache{} {
         //
         if ( !_pakFile.is_open() ) {
-            throw std::runtime_error( std::format( "pak: cannot open file: {}", _path.string() ) );
+            throw exception::bad_quake_resource( std::format( "cannot open file: {}", _path.string() ) );
         }
 
         _pakFile.seekg( 0, std::ios::end );
@@ -43,7 +43,7 @@ public:
         _fileSize = fileBytes;
 
         if ( _fileSize < sizeof( PakHeaderRaw ) ) {
-            throw std::runtime_error( std::format( "pak: short read on header: {}", _path.string() ) );
+            throw exception::bad_quake_resource( std::format( "short read on header: {}", _path.string() ) );
         }
 
         auto header = PakHeaderRaw{};
@@ -51,11 +51,11 @@ public:
         _pakFile.read( reinterpret_cast<char*>( &header ), static_cast<std::streamsize>( sizeof( PakHeaderRaw ) ) );
 
         if ( !_pakFile ) {
-            throw std::runtime_error( std::format( "pak: short read on header: {}", _path.string() ) );
+            throw exception::bad_quake_resource( std::format( "short read on header: {}", _path.string() ) );
         }
 
         if ( std::memcmp( header._id, pakMagic, d_pakMagicSize ) != 0 ) {
-            throw std::runtime_error( std::format( "pak: bad magic, not a PAK file: {}", _path.string() ) );
+            throw exception::bad_quake_resource( std::format( "bad magic, not a PAK file: {}", _path.string() ) );
         }
 
         const auto dirOffset{ static_cast<size_t>( header._offset ) };
@@ -190,7 +190,7 @@ private:
 
     std::vector<PakEntry> _entries{};
 
-    // Already readed once lups cache, never flushed.
+    // Already readed once lumps cache, never flushed.
     std::unordered_map<std::string, std::vector<std::byte>> _cache{};
 };
 
