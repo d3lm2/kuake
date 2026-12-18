@@ -16,6 +16,8 @@ module;
 
 export module gamelib : progdata;
 
+import common;
+
 import : qcvmdef;
 
 namespace tire {
@@ -24,6 +26,22 @@ constexpr auto d_progsVersionOld = uint32_t{ 3 };
 constexpr auto d_progsVersionStandard = uint32_t{ 6 };
 constexpr auto d_progsVersionExtended = uint32_t{ 7 };
 constexpr auto d_progsCrc = uint32_t{ 5927 };
+
+auto little16( uint16_t n ) -> uint16_t {
+    if constexpr ( std::endian::native == std::endian::big ) {
+        return std::byteswap( n );
+    } else {
+        return n;
+    }
+}
+
+auto little32( uint32_t n ) -> uint32_t {
+    if constexpr ( std::endian::native == std::endian::big ) {
+        return std::byteswap( n );
+    } else {
+        return n;
+    }
+}
 
 // ============================================================================
 // ============== ProgData ====================================================
@@ -44,7 +62,7 @@ public:
         //
 
         if ( _bytes.size() < sizeof( QCVMHeaderSct ) ) {
-            throw std::runtime_error(
+            throw exception::bad_quake_resource(
                 std::format( "progdata: progs.dat is {} bytes long, expected at least {} bytes of header",
                              _bytes.size(), sizeof( QCVMHeaderSct ) ) );
         }
@@ -68,40 +86,49 @@ public:
         _header._numEntityFields = little32( header->_numEntityFields );
 
         if ( _header._version == d_progsVersionOld ) {
-            throw std::runtime_error( std::format( "progdata: progs.dat version {} is too old, expected {}",
-                                                   _header._version, d_progsVersionStandard ) );
+            throw exception::bad_quake_resource( std::format( "progs.dat version {} is too old, expected {}",
+                                                              _header._version, d_progsVersionStandard ) );
         }
 
         if ( _header._version == d_progsVersionExtended ) {
-            throw std::runtime_error( std::format( "progdata: progs.dat version {} is too new, expected {}",
-                                                   _header._version, d_progsVersionStandard ) );
+            throw exception::bad_quake_resource( std::format( "progs.dat version {} is too new, expected {}",
+                                                              _header._version, d_progsVersionStandard ) );
         }
 
         if ( _header._version != d_progsVersionStandard ) {
-            throw std::runtime_error( std::format( "progdata: unsupported progs.dat version {}, expected {}",
-                                                   _header._version, d_progsVersionStandard ) );
+            throw exception::bad_quake_resource( std::format( "unsupported progs.dat version {}, expected {}",
+                                                              _header._version, d_progsVersionStandard ) );
         }
 
         if ( _header._crc != d_progsCrc ) {
-            throw std::runtime_error(
-                std::format( "progdata: unsupported progs.dat CRC {}, expected {}", _header._crc, d_progsCrc ) );
+            throw exception::bad_quake_resource(
+                std::format( "unsupported progs.dat CRC {}, expected {}", _header._crc, d_progsCrc ) );
         }
 
         if ( _header._numEntityFields == 0 ) {
-            throw std::runtime_error( "progdata: progs.dat declares no entity fields" );
+            throw exception::bad_quake_resource( "progs.dat declares no entity fields" );
         }
 
         if ( static_cast<size_t>( _header._numGlobals ) * sizeof( uint32_t ) < sizeof( globalvars_t ) ) {
-            throw std::runtime_error( "progdata: progs.dat global variables storage is smaller than globalvars_t" );
+            throw exception::bad_quake_resource( "progs.dat global variables storage is smaller than globalvars_t" );
         }
 
         if ( static_cast<size_t>( _header._numEntityFields ) * sizeof( uint32_t ) < sizeof( entvars_t ) ) {
-            throw std::runtime_error( "progdata: progs.dat entity fields storage is smaller than entvars_t" );
+            throw exception::bad_quake_resource( " progs.dat entity fields storage is smaller than entvars_t" );
         }
 
         if ( _header._lenStrings == 0 ) {
-            throw std::runtime_error( "progdata: progs.dat string storage is empty" );
+            throw exception::bad_quake_resource( "progs.dat string storage is empty" );
         }
+
+        // Check range halper lambda.
+        const auto rangeValid = []( size_t offset, size_t count, size_t stride, size_t size ) -> bool {
+            if ( offset > size ) {
+                return false;
+            }
+
+            return count <= ( size - offset ) / stride;
+        };
 
         if ( !rangeValid( _header._ofsStatements, _header._numStatements, sizeof( QCVMStatementSct ), _bytes.size() ) ||
              !rangeValid( _header._ofsFunctions, _header._numFunctions, sizeof( QCVMFunctionSct ), _bytes.size() ) ||
@@ -109,7 +136,7 @@ public:
              !rangeValid( _header._ofsFieldVars, _header._numFieldVars, sizeof( QCVMVarSct ), _bytes.size() ) ||
              !rangeValid( _header._ofsGlobalVars, _header._numGlobalVars, sizeof( QCVMVarSct ), _bytes.size() ) ||
              !rangeValid( _header._ofsGlobals, _header._numGlobals, sizeof( QCVMGlobal ), _bytes.size() ) ) {
-            throw std::runtime_error( "progdata: progs.dat section range is out of bounds" );
+            throw exception::bad_quake_resource( "progs.dat section range is out of bounds" );
         }
 
         auto* base = reinterpret_cast<uint8_t*>( _bytes.data() );
@@ -180,11 +207,13 @@ public:
 
     ~ProgData() = default;
 
+    [[nodiscard]]
     auto header() const -> QCVMHeaderSct {
         //
         return _header;
     }
 
+    [[nodiscard]]
     auto bytes() const -> std::span<const std::byte> {
         //
         return _bytes;
@@ -195,6 +224,7 @@ public:
         return _statements;
     }
 
+    [[nodiscard]]
     auto statements() const -> std::span<const QCVMStatementSct> {
         //
         return _statements;
@@ -205,6 +235,7 @@ public:
         return _functions;
     }
 
+    [[nodiscard]]
     auto functions() const -> std::span<const QCVMFunctionSct> {
         //
         return _functions;
@@ -215,6 +246,7 @@ public:
         return _strings;
     }
 
+    [[nodiscard]]
     auto strings() const -> std::span<const char> {
         //
         return _strings;
@@ -225,6 +257,7 @@ public:
         return _fieldVars;
     }
 
+    [[nodiscard]]
     auto fieldVars() const -> std::span<const QCVMVarSct> {
         //
         return _fieldVars;
@@ -235,6 +268,7 @@ public:
         return _globalVars;
     }
 
+    [[nodiscard]]
     auto globalVars() const -> std::span<const QCVMVarSct> {
         //
         return _globalVars;
@@ -245,6 +279,7 @@ public:
         return _globals;
     }
 
+    [[nodiscard]]
     auto globals() const -> std::span<const QCVMGlobal> {
         //
         return _globals;
@@ -255,16 +290,19 @@ public:
         return _globalsTyped;
     }
 
+    [[nodiscard]]
     auto globalsTyped() const -> const globalvars_t* {
         //
         return _globalsTyped;
     }
 
+    [[nodiscard]]
     auto numEntityFields() const -> uint32_t {
         //
         return _header._numEntityFields;
     }
 
+    [[nodiscard]]
     auto string( int32_t offset ) const -> std::optional<std::string_view> {
         if ( offset < 0 || static_cast<size_t>( offset ) >= _strings.size() ) {
             return std::nullopt;
@@ -281,44 +319,20 @@ public:
         return std::string_view{ begin, static_cast<size_t>( terminator - begin ) };
     }
 
+    [[nodiscard]]
     auto findStringOffset( std::string_view name ) const -> std::optional<int32_t> {
         for ( size_t offset{}; offset < _strings.size(); ++offset ) {
-            if ( offset > 0 && _strings[offset - 1] != '\0' ) {
+            if ( ( offset > 0 ) && ( _strings[offset - 1] != '\0' ) ) {
                 continue;
             }
 
             const auto candidate = string( static_cast<int32_t>( offset ) );
-            if ( candidate.has_value() && name == candidate.value() ) {
+            if ( candidate.has_value() && ( name == candidate.value() ) ) {
                 return static_cast<int32_t>( offset );
             }
         }
 
         return std::nullopt;
-    }
-
-private:
-    static auto little16( uint16_t n ) -> uint16_t {
-        if constexpr ( std::endian::native == std::endian::big ) {
-            return std::byteswap( n );
-        } else {
-            return n;
-        }
-    }
-
-    static auto little32( uint32_t n ) -> uint32_t {
-        if constexpr ( std::endian::native == std::endian::big ) {
-            return std::byteswap( n );
-        } else {
-            return n;
-        }
-    }
-
-    static auto rangeValid( size_t offset, size_t count, size_t stride, size_t size ) -> bool {
-        if ( offset > size ) {
-            return false;
-        }
-
-        return count <= ( size - offset ) / stride;
     }
 
 private:

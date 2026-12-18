@@ -113,7 +113,7 @@ public:
             }
         }
 
-        if ( _vm._numBuiltins != 78 || _progData->strings().empty() ) {
+        if ( _progData->strings().empty() ) {
             return ResultCodesEnum::QCVM_INVALID_PROGS;
         }
 
