@@ -14,8 +14,6 @@ module;
 #include <stack>
 #include <string_view>
 
-#include "progdefs.h"
-
 export module gamelib : qcvm;
 
 import : entitiesdatablob;

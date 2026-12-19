@@ -12,12 +12,11 @@ module;
 #include <string_view>
 #include <vector>
 
-#include "progdefs.h"
-
 export module gamelib : progdata;
 
 import common;
 
+import : progdefs;
 import : qcvmdef;
 
 namespace tire {

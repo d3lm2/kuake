@@ -788,6 +788,8 @@ private:
     // ignored. Reference validation is all or nothing, one out of range
     // index fails the whole parse.
     auto buildFaceGeometry() -> std::expected<void, BspParseError> {
+        //
+
         auto geometry = std::vector<BspFaceGeometry>{};
         geometry.reserve( _faces.size() );
 

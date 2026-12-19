@@ -18,10 +18,9 @@ module;
 #include <utility>
 #include <vector>
 
-#include "progdefs.h"
-
 export module gamelib : gamelib;
 
+import common;
 import protocol;
 import algebra;
 import bsp;
@@ -39,7 +38,9 @@ import : move;
 
 namespace tire {
 
+// Vanilla quake limit is something about - 768
 constexpr auto d_maxEdicts = size_t{ 1024 };
+
 constexpr auto d_spawnParmCount = size_t{ 16 };
 constexpr auto d_lightStyleCount = size_t{ 64 };
 constexpr auto d_precacheCapacity = size_t{ 256 };

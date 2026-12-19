@@ -80,6 +80,7 @@ kuake_module(io       BASE_DIR modules
 
 kuake_module(gamelib     BASE_DIR modules
                        DEPS log
+                       common
                        algebra
                        protocol
                        bsp

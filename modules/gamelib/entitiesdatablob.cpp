@@ -3,8 +3,6 @@ module;
 #include <cstddef>
 #include <cstring>
 
-#include "progdefs.h"
-
 export module gamelib : entitiesdatablob;
 
 import : progs;

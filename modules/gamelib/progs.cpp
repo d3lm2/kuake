@@ -2,11 +2,12 @@ module;
 
 #include <cstddef>
 
-#include "progdefs.h"
-
 export module gamelib : progs;
 
+import common;
 import protocol;
+
+import : progdefs;
 
 namespace tire {
 
