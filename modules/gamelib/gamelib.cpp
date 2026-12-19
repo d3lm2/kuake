@@ -105,10 +105,11 @@ public:
         _worldHull = worldHull;
 
         _entitiesData = std::make_shared<EntitiesDataBlob>( d_maxEdicts, _progData->numEntityFields() );
+
         _vm._entitiesData = _entitiesData;
 
         {
-            auto result = _vm.init();
+            auto result = _vm.initialize();
             if ( result != ResultCodesEnum::QCVM_OK ) {
                 return result;
             }
@@ -424,7 +425,7 @@ public:
         }
 
         if ( _entitiesData->activeEntityCount() >= d_maxEdicts ) {
-            log::error( "qc: edict capacity of {} exhausted", d_maxEdicts );
+            log::error( "edict capacity of {} exhausted", d_maxEdicts );
             return std::unexpected( ResultCodesEnum::QCVM_UNKNOWN_ERROR );
         }
 

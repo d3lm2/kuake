@@ -54,7 +54,7 @@ public:
 
     ~QCVM() = default;
 
-    auto init() -> ResultCodesEnum {
+    auto initialize() -> ResultCodesEnum {
         if ( !_progData ) {
             return ResultCodesEnum::QCVM_INVALID_PROGS;
         }

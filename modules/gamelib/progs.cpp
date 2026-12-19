@@ -11,6 +11,7 @@ import : progdefs;
 
 namespace tire {
 
+// NOLINTNEXTLINE
 enum showbboxflags_t {
     SHOWBBOX_LINK_NONE = 0,
     SHOWBBOX_LINK_OUTGOING = 1,
@@ -19,10 +20,15 @@ enum showbboxflags_t {
 };
 
 union eval_s {
-    string_t string;  // int
+    // int
+    string_t string;
+
     float _float;
     float vector[3];
-    func_t function;  // int
+
+    // int
+    func_t function;
+
     int _int;
     int edict;
 };
@@ -34,30 +40,60 @@ constexpr auto d_maxEntLeafs = size_t{ 32 };
 // движка и блок полей QuakeC (entvars_t / массив float в конце структуры).
 // В QuakeC указатель на сущность (entity) — это смещение edict_t
 // относительно начала массива сущностей (pr_edicts).
+//
+// All objects of this type is stored in preallocated
+// array.
+//
+// Fields defind in this struct is not all of the data that
+// will be stored in each cell (or entities list) of entities array,
+// other fields (organized as memory past from the `entvars_t v`)
+// will be allocated at quake vm initialization time.
+//
+// NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init)
 export struct edict_s {
-    bool free; /* don't modify directly, use ED_AddToFreeList/ED_RemoveFromFreeList */
+    // don't modify directly, use ED_AddToFreeList/ED_RemoveFromFreeList.
+    bool free;
+
     link_t freechain;
-    link_t area; /* linked to a division node or leaf */
+
+    // linked to a division node or leaf.
+    link_t area;
 
     int num_leafs;
     int leafnums[d_maxEntLeafs];
 
     EntityStateSct baseline;
-    unsigned char alpha; /* johnfitz -- hack to support alpha since it's not part of entvars_t */
-    unsigned char scale; /* Quakespasm: added for model scale support. */
-    bool forcewater;     /* mod overrides waterlevel */
-    bool sendforcewater; /* waterlevel override has changed and needs to be sent over to the client */
-    bool sendinterval;   /* johnfitz -- send time until nextthink to client for better lerp timing */
+
+    // johnfitz -- hack to support alpha since it's not part of entvars_t.
+    unsigned char alpha;
+
+    // Quakespasm: added for model scale support.
+    unsigned char scale;
+
+    // Mod overrides waterlevel.
+    bool forcewater;
+
+    // Waterlevel override has changed and needs to be sent over to the client.
+    bool sendforcewater;
+
+    // johnfitz -- send time until nextthink to client for better lerp timing.
+    bool sendinterval;
     float oldframe;
     float oldthinktime;
 
-    int showbboxframe;             /* last render frame this entity was highlighted by r_showbboxes & co */
-    showbboxflags_t showbboxflags; /* highlighted entity link types */
+    // last render frame this entity was highlighted by r_showbboxes & co.
+    int showbboxframe;
 
-    float freetime; /* sv.time when the object was freed */
-    entvars_t v;    /* C exported fields from progs */
+    // highlighted entity link type.
+    showbboxflags_t showbboxflags;
 
-    /* other fields from progs come immediately after */
+    // sv.time when the object was freed.
+    float freetime;
+
+    // C exported fields from progs.
+    entvars_t v;
+
+    // Other fields from progs come immediately after.
 };
 
 export using edict_t = edict_s;
