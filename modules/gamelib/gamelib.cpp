@@ -38,9 +38,6 @@ import : move;
 
 namespace tire {
 
-// Vanilla quake limit is something about - 768
-constexpr auto d_maxEdicts = size_t{ 1024 };
-
 constexpr auto d_spawnParmCount = size_t{ 16 };
 constexpr auto d_lightStyleCount = size_t{ 64 };
 constexpr auto d_precacheCapacity = size_t{ 256 };
@@ -104,7 +101,7 @@ public:
 
         _worldHull = worldHull;
 
-        _entitiesData = std::make_shared<EntitiesDataBlob>( d_maxEdicts, _progData->numEntityFields() );
+        _entitiesData = std::make_shared<EntitiesDataBlob>( _progData->numEntityFields() );
 
         _vm._entitiesData = _entitiesData;
 
@@ -424,15 +421,19 @@ public:
             }
         }
 
-        if ( _entitiesData->activeEntityCount() >= d_maxEdicts ) {
-            log::error( "edict capacity of {} exhausted", d_maxEdicts );
-            return std::unexpected( ResultCodesEnum::QCVM_UNKNOWN_ERROR );
-        }
+        // NOTE: PARANOID.
+        // if ( _entitiesData->activeEntityCount() >= d_maxEdicts ) {
+        //     log::error( "edict capacity of {} exhausted", d_maxEdicts );
+        //     return std::unexpected( ResultCodesEnum::QCVM_UNKNOWN_ERROR );
+        // }
 
         const auto number = static_cast<int32_t>( _entitiesData->activeEntityCount() );
+
         _entitiesData->setActiveEntityCount( _entitiesData->activeEntityCount() + 1 );
+
         auto* entity = edict( number );
         std::memset( entity, 0, _entitiesData->entityStride() );
+
         entity->free = false;
 
         return number;

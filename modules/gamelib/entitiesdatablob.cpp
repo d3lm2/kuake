@@ -9,17 +9,20 @@ import : progs;
 
 namespace tire {
 
+// Vanilla quake limit is something about - 768
+constexpr auto d_maxEdicts = size_t{ 1024 };
+
 // ============================================================================
 // ============== EntitiesDataBlob ============================================
 // ============================================================================
 
 export struct EntitiesDataBlob final {
 public:
-    EntitiesDataBlob( size_t entityCapacity, size_t numEntityFields )
+    EntitiesDataBlob( size_t numEntityFields )
         : _entityStorage{}
         , _entityStride{}
         , _entityFieldOffset{ offsetof( edict_t, v ) }
-        , _entityCapacity{ entityCapacity }
+        , _entityCapacity{ d_maxEdicts }
         , _activeEntityCount{} {
         //
         // NOTE: Calculate edict_t struct layout form progs.dat. Simplify it!
