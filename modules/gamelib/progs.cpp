@@ -94,6 +94,7 @@ export struct edict_s {
     entvars_t v;
 
     // Other fields from progs come immediately after.
+    // std::byte* progs_data_blob;
 };
 
 export using edict_t = edict_s;

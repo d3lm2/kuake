@@ -138,20 +138,64 @@ export struct QCVMBuiltinSct {
 };
 
 export struct QCVMHeaderSct {
+    // QuakeC program format version.
+    // ProgData supports version 6.
     uint32_t _version;
+
+    // CRC used to verify compatibility
+    // with the expected QuakeC definitions.
     uint32_t _crc;
+
+    // Byte offset from the start of
+    // progs.dat to the statement table.
     uint32_t _ofsStatements;
+
+    // Number of QCVMStatementSct
+    // entries in the statement table.
     uint32_t _numStatements;
+
+    // Byte offset from the start of
+    // progs.dat to the global variable definitions.
     uint32_t _ofsGlobalVars;
+
+    // Number of QCVMVarSct entries in
+    // the global variable definition table.
     uint32_t _numGlobalVars;
+
+    // Byte offset from the start of
+    // progs.dat to the entity field definitions.
     uint32_t _ofsFieldVars;
+
+    // Number of QCVMVarSct entries in
+    // the entity field definition table.
     uint32_t _numFieldVars;
+
+    // Byte offset from the start of
+    // progs.dat to the function table.
     uint32_t _ofsFunctions;
+
+    // Number of QCVMFunctionSct entries, including
+    // the null function at index zero.
     uint32_t _numFunctions;
+
+    // Byte offset from the start of progs.dat
+    // to the string table.
     uint32_t _ofsStrings;
+
+    // Total size of the string table in bytes,
+    // including null terminators.
     uint32_t _lenStrings;
+
+    // Byte offset from the start of progs.dat
+    // to the global value storage.
     uint32_t _ofsGlobals;
+
+    // Number of 32-bit storage slots in
+    // the global value storage.
     uint32_t _numGlobals;
+
+    // Number of 32-bit storage slots
+    // required for each entity's fields.
     uint32_t _numEntityFields;
 };
 
