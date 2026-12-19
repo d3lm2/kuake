@@ -28,7 +28,7 @@ import engcontrol;
 import log;
 
 import : progs;
-import : entitiesdatablob;
+import : entitiesvector;
 import : qcvm;
 import : qcvmdef;
 import : progdata;
@@ -101,7 +101,7 @@ public:
 
         _worldHull = worldHull;
 
-        _entitiesData = std::make_shared<EntitiesDataBlob>( _progData->numEntityFields() );
+        _entitiesData = std::make_shared<EntitiesVector>( _progData->numEntityFields() );
 
         _vm._entitiesData = _entitiesData;
 
@@ -802,8 +802,8 @@ private:
     }
 
 public:
-    // Entities data blob shared with the vm.
-    std::shared_ptr<EntitiesDataBlob> _entitiesData{};
+    // Entities vector shared with the vm.
+    std::shared_ptr<EntitiesVector> _entitiesData{};
 
     // Progs bytecode data shared with the vm.
     std::shared_ptr<ProgData> _progData{};

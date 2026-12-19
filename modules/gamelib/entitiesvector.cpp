@@ -3,7 +3,7 @@ module;
 #include <cstddef>
 #include <cstring>
 
-export module gamelib : entitiesdatablob;
+export module gamelib : entitiesvector;
 
 import : progs;
 
@@ -13,12 +13,12 @@ namespace tire {
 constexpr auto d_maxEdicts = size_t{ 1024 };
 
 // ============================================================================
-// ============== EntitiesDataBlob ============================================
+// ============== EntitiesVector ============================================
 // ============================================================================
 
-export struct EntitiesDataBlob final {
+export struct EntitiesVector final {
 public:
-    EntitiesDataBlob( size_t numEntityFields )
+    EntitiesVector( size_t numEntityFields )
         : _entityStorage{}
         , _entityStride{}
         , _entityFieldOffset{ offsetof( edict_t, v ) }
@@ -47,13 +47,13 @@ public:
         std::memset( _entityStorage, 0, storageUnits * maxAlignSize );
     }
 
-    EntitiesDataBlob( const EntitiesDataBlob& rhs ) = delete;
-    EntitiesDataBlob( EntitiesDataBlob&& rhs ) = delete;
+    EntitiesVector( const EntitiesVector& rhs ) = delete;
+    EntitiesVector( EntitiesVector&& rhs ) = delete;
 
-    auto operator=( const EntitiesDataBlob& rhs ) -> EntitiesDataBlob& = delete;
-    auto operator=( EntitiesDataBlob&& rhs ) -> EntitiesDataBlob& = delete;
+    auto operator=( const EntitiesVector& rhs ) -> EntitiesVector& = delete;
+    auto operator=( EntitiesVector&& rhs ) -> EntitiesVector& = delete;
 
-    ~EntitiesDataBlob() {
+    ~EntitiesVector() {
         //
         delete[] _entityStorage;
     }

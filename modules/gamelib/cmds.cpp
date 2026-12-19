@@ -16,7 +16,7 @@ export module gamelib : cmds;
 import algebra;
 import log;
 
-import : entitiesdatablob;
+import : entitiesvector;
 import : qcvm;
 import : qcvmdef;
 import : progdata;

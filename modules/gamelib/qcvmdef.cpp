@@ -138,8 +138,7 @@ export struct QCVMBuiltinSct {
 };
 
 export struct QCVMHeaderSct {
-    // QuakeC program format version.
-    // ProgData supports version 6.
+    // QuakeC program format version (version 6 in vanilla).
     uint32_t _version;
 
     // CRC used to verify compatibility

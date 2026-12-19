@@ -16,7 +16,7 @@ module;
 
 export module gamelib : qcvm;
 
-import : entitiesdatablob;
+import : entitiesvector;
 import : progdata;
 import : qcvmdef;
 import : tempstrings;
@@ -697,8 +697,8 @@ public:
     // Progs data blob shared with the game.
     std::shared_ptr<ProgData> _progData{};
 
-    // Entities data blob shared with the game.
-    std::shared_ptr<EntitiesDataBlob> _entitiesData{};
+    // Entities vector shared with the game.
+    std::shared_ptr<EntitiesVector> _entitiesData{};
 
     // Tempstrings data blob.
     std::shared_ptr<TempStrings> _tempStringsData{};
