@@ -65,7 +65,7 @@ export struct edict_s {
     int num_leafs;
     int leafnums[d_maxEntLeafs];
 
-    EntityStateSct baseline;
+    entity_state_t baseline;
 
     // johnfitz -- hack to support alpha since it's not part of entvars_t.
     unsigned char alpha;
