@@ -112,15 +112,15 @@ public:
         return _entityStorage + entityIndex * _entityStride;
     }
 
-    auto entity( size_t entityIndex ) -> edict_t* {
+    auto entity( size_t entityIndex ) -> entity_type* {
         //
-        return reinterpret_cast<edict_t*>( _entityStorage + entityIndex * _entityStride );
+        return reinterpret_cast<entity_type*>( _entityStorage + entityIndex * _entityStride );
     }
 
     [[nodiscard]]
-    auto entity( size_t entityIndex ) const -> const edict_t* {
+    auto entity( size_t entityIndex ) const -> const entity_type* {
         //
-        return reinterpret_cast<const edict_t*>( _entityStorage + entityIndex * _entityStride );
+        return reinterpret_cast<const entity_type*>( _entityStorage + entityIndex * _entityStride );
     }
 
 private:
