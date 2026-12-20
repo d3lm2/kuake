@@ -7,6 +7,8 @@ module;
 
 export module protocol : protocol;
 
+import common;
+
 namespace tire {
 
 // Quake network protocol constants and wire structures.
@@ -324,7 +326,7 @@ export enum class GameType : uint8_t {
 #define TE_BEAM 13
 // PGM 01/21/97
 
-typedef struct {
+struct entity_state_s {
     vec3_t origin;
     vec3_t angles;
     unsigned short modelindex;  //johnfitz -- was int
@@ -334,14 +336,19 @@ typedef struct {
     unsigned char alpha;        //johnfitz -- added
     unsigned char scale;        //Quakespasm: for model scale support.
     int effects;
-} entity_state_t;
+};
 
-typedef struct {
+using entity_state_t = entity_state_s;
+
+struct usercmd_s {
     vec3_t viewangles;
 
     // intended velocities
     float forwardmove;
     float sidemove;
     float upmove;
-} usercmd_t;
+};
+
+using usercmd_t = usercmd_s;
+
 }  // namespace tire
