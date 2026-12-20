@@ -698,7 +698,7 @@ public:
     std::shared_ptr<ProgData> _progData{};
 
     // Entities vector shared with the game.
-    std::shared_ptr<EntitiesVector> _entitiesData{};
+    std::shared_ptr<EntitiesVector<edict_t, d_maxEdicts>> _entitiesData{};
 
     // Tempstrings data blob.
     std::shared_ptr<TempStrings> _tempStringsData{};

@@ -101,7 +101,7 @@ public:
 
         _worldHull = worldHull;
 
-        _entitiesData = std::make_shared<EntitiesVector>( _progData->numEntityFields() );
+        _entitiesData = std::make_shared<EntitiesVector<edict_t, d_maxEdicts>>( _progData->numEntityFields() );
 
         _vm._entitiesData = _entitiesData;
 
@@ -803,7 +803,7 @@ private:
 
 public:
     // Entities vector shared with the vm.
-    std::shared_ptr<EntitiesVector> _entitiesData{};
+    std::shared_ptr<EntitiesVector<edict_t, d_maxEdicts>> _entitiesData{};
 
     // Progs bytecode data shared with the vm.
     std::shared_ptr<ProgData> _progData{};

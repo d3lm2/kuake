@@ -11,6 +11,9 @@ import : progdefs;
 
 namespace tire {
 
+// Vanilla quake limit is something about - 768
+constexpr auto d_maxEdicts = size_t{ 1024 };
+
 // NOLINTNEXTLINE
 enum showbboxflags_t {
     SHOWBBOX_LINK_NONE = 0,

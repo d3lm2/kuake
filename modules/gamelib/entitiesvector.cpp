@@ -9,21 +9,18 @@ import : progs;
 
 namespace tire {
 
-// Vanilla quake limit is something about - 768
-constexpr auto d_maxEdicts = size_t{ 1024 };
-
 // ============================================================================
 // ============== EntitiesVector ============================================
 // ============================================================================
 
-export struct EntitiesVector final {
+export template <typename T, size_t N>
+struct EntitiesVector final {
 public:
+    using entity_type = T;
+
     EntitiesVector( size_t numEntityFields )
-        : _entityStorage{}
-        , _entityStride{}
-        , _entityFieldOffset{ offsetof( edict_t, v ) }
-        , _entityCapacity{ d_maxEdicts }
-        , _activeEntityCount{} {
+        : _entityFieldOffset{ offsetof( entity_type, v ) }
+        , _entityCapacity{ N } {
         //
         // NOTE: Calculate edict_t struct layout form progs.dat. Simplify it!
         //
@@ -32,7 +29,7 @@ public:
 
         // Stride before alignment: edict header plus entity fields.
         const auto unalignedStride = _entityFieldOffset + fieldSize;
-        const auto alignment = alignof( edict_t );
+        const auto alignment = alignof( entity_type );
 
         _entityStride = ( ( unalignedStride + alignment - 1 ) / alignment ) * alignment;
 
