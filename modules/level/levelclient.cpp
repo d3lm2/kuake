@@ -124,8 +124,8 @@ export struct LevelClient final : Level {
         auto lightVisitor = LightCollectorVisitor{};
         _levelGraph->accept( lightVisitor );
 
-        auto bspVisitor = BspDrawVisitor{ cb, _camera->projectionMatrix(), _camera->viewMatrix() };
-        _levelGraph->accept( bspVisitor );
+        auto brushVisitor = BrushDrawVisitor{ cb, _camera->projectionMatrix(), _camera->viewMatrix() };
+        _levelGraph->accept( brushVisitor );
 
         auto mdlVisitor =
             MdlDrawVisitor{ cb, dt, _camera->projectionMatrix(), _camera->viewMatrix(), lightVisitor.omniLights() };
@@ -237,7 +237,7 @@ private:
 
         auto sg = std::make_shared<StateGroup>( _pipelineBsp );
 
-        auto drawable = std::make_shared<BspDrawable>( _level.get(), palette, setLayout );
+        auto drawable = std::make_shared<BrushDrawable>( _level.get(), palette, setLayout );
 
         auto tg = std::make_shared<TransformGroup>();
         tg->attach( drawable );

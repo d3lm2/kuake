@@ -9,7 +9,7 @@ module;
 #include <vulkan/vulkan.h>
 #include <vulkan/vk_enum_string_helper.h>
 
-export module graph : bspdrawable;
+export module graph : brushdrawable;
 
 import context;
 import image;
@@ -21,16 +21,16 @@ import : leaf;
 
 namespace tire {
 
-constexpr auto d_defaultBspDrawableTexIndex = size_t{ 1 };
+constexpr auto d_defaultBrushDrawableTexIndex = size_t{ 1 };
 
 // ============================================================================
-// ============================== BspDrawable =================================
+// ============================== BrushDrawable ===============================
 // ============================================================================
 
 // NOLINTNEXTLINE(cppcoreguidelines-virtual-class-destructor)
-export struct BspDrawable final : public Leaf {
+export struct BrushDrawable final : public Leaf {
 public:
-    BspDrawable( const Bsp* bsp, const std::array<std::byte, 768>& palette, VkDescriptorSetLayout setLayout ) {
+    BrushDrawable( const Bsp* bsp, const std::array<std::byte, 768>& palette, VkDescriptorSetLayout setLayout ) {
         auto atlas = bsp->lightmapAtlas();
 
         // Shared magenta fallback for missing or empty miptex slots, every
@@ -64,13 +64,13 @@ public:
         initDescriptorSet( setLayout );
     }
 
-    BspDrawable( const BspDrawable& other ) = delete;
-    BspDrawable( BspDrawable&& other ) = delete;
+    BrushDrawable( const BrushDrawable& other ) = delete;
+    BrushDrawable( BrushDrawable&& other ) = delete;
 
-    auto operator=( const BspDrawable& other ) -> BspDrawable& = delete;
-    auto operator=( BspDrawable&& other ) -> BspDrawable& = delete;
+    auto operator=( const BrushDrawable& other ) -> BrushDrawable& = delete;
+    auto operator=( BrushDrawable&& other ) -> BrushDrawable& = delete;
 
-    ~BspDrawable() override {
+    ~BrushDrawable() override {
         auto device = Context::instance().device();
 
         vkDestroySampler( device, _lightmapSampler, nullptr );
@@ -113,7 +113,7 @@ private:
 
         if ( const auto err = vkCreateSampler( Context::instance().device(), &baseInfo, nullptr, &_baseSampler );
              err != VK_SUCCESS ) {
-            log::fatal( "BspDrawable base sampler creation failed: {}", string_VkResult( err ) );
+            log::fatal( "BrushDrawable base sampler creation failed: {}", string_VkResult( err ) );
         }
 
         const auto lightmapInfo = VkSamplerCreateInfo{
@@ -134,7 +134,7 @@ private:
         if ( const auto err =
                  vkCreateSampler( Context::instance().device(), &lightmapInfo, nullptr, &_lightmapSampler );
              err != VK_SUCCESS ) {
-            log::fatal( "BspDrawable lightmap sampler creation failed: {}", string_VkResult( err ) );
+            log::fatal( "BrushDrawable lightmap sampler creation failed: {}", string_VkResult( err ) );
         }
     }
 
@@ -150,7 +150,7 @@ private:
 
         if ( const auto err = vkAllocateDescriptorSets( Context::instance().device(), &allocInfo, &_descSet );
              err != VK_SUCCESS ) {
-            log::fatal( "BspDrawable descriptor set allocation failed: {}", string_VkResult( err ) );
+            log::fatal( "BrushDrawable descriptor set allocation failed: {}", string_VkResult( err ) );
         }
 
         const auto lightmapImageInfo = VkDescriptorImageInfo{

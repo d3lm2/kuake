@@ -26,7 +26,7 @@ constexpr auto d_bspBindlessTextures = size_t{ 512 };
 // ============================== PipelineBsp =================================
 // ============================================================================
 
-// Fixed-function pipeline for BSP map geometry rendered by BspDrawVisitor.
+// Fixed-function pipeline for BSP map geometry rendered by BrushDrawVisitor.
 // Vertex input matches the one-buffer draw contract of
 // BspBuffer::recordDrawCmd: a single interleaved binding of 11 floats per
 // vertex (pos3 + normal3 + uv2 + lmuv2 + texidx, 44 bytes), the raw tail
@@ -34,7 +34,7 @@ constexpr auto d_bspBindlessTextures = size_t{ 512 };
 // culling: the winding of the fan-expanded faces combined with the GL
 // orientation flip is unverified, culling is a follow-up. Layout holds one
 // descriptor set (set 0) with two combined image sampler bindings, binding 0
-// = a 512-slot bindless base texture array flagged PARTIALLY_BOUND (BspDrawable
+// = a 512-slot bindless base texture array flagged PARTIALLY_BOUND (BrushDrawable
 // writes only the used slots at construction) and binding 1 = lightmap atlas,
 // plus vertex-stage push constants holding projection + view + model (three
 // mat4 = 192 bytes). There is no lights UBO and no lights descriptor set,
@@ -225,7 +225,7 @@ export struct PipelineBsp final : Pipeline {
 
         // ===========================================================================
         // Pipeline layout - one texture descriptor set (set 0, owned per
-        // BspDrawable) with two combined image sampler bindings, binding 0 is
+        // BrushDrawable) with two combined image sampler bindings, binding 0 is
         // the d_bspBindlessTextures sized base texture array flagged
         // PARTIALLY_BOUND and binding 1 is the lightmap atlas, plus push
         // constants holding projection + view + model matrices (three mat4 = 192

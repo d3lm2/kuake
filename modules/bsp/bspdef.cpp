@@ -143,7 +143,7 @@ export constexpr auto d_mipLevels = int32_t{ 4 };
 // Vertex of an expanded face, position is transformed to GL orientation and
 // texture coordinates are mapped from the raw quake position, lightmap
 // coordinates address the face lightmap block in the shared atlas, texture
-// index addresses the bindless base texture array of BspDrawable.
+// index addresses the bindless base texture array of BrushDrawable.
 export struct BspFaceVertex {
     vector3f _position{};
     vector2f _texCoord{};

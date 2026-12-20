@@ -2,13 +2,13 @@ module;
 
 #include <vulkan/vulkan.h>
 
-export module graph : bspdrawvisitor;
+export module graph : brushdrawvisitor;
 
 import algebra;
 import pipeline;
 import bsp;
 
-import : bspdrawable;
+import : brushdrawable;
 import : visitor;
 import : matrixstack;
 import : light;
@@ -19,25 +19,25 @@ import : transformgroup;
 namespace tire {
 
 // ============================================================================
-// ============================ BspDrawVisitor ================================
+// ============================ BrushDrawVisitor ==============================
 // ============================================================================
 
-export struct BspDrawVisitor final : public Visitor {
+export struct BrushDrawVisitor final : public Visitor {
 public:
-    BspDrawVisitor( const VkCommandBuffer cb, const algebra::matrix4f& projection, const algebra::matrix4f& view )
+    BrushDrawVisitor( const VkCommandBuffer cb, const algebra::matrix4f& projection, const algebra::matrix4f& view )
         : _cb{ cb }
         , _projection{ projection }
         , _view{ view } {
         //
     }
 
-    BspDrawVisitor( const BspDrawVisitor& other ) = delete;
-    BspDrawVisitor( BspDrawVisitor&& other ) = delete;
+    BrushDrawVisitor( const BrushDrawVisitor& other ) = delete;
+    BrushDrawVisitor( BrushDrawVisitor&& other ) = delete;
 
-    auto operator=( const BspDrawVisitor& other ) -> BspDrawVisitor& = delete;
-    auto operator=( BspDrawVisitor&& other ) -> BspDrawVisitor& = delete;
+    auto operator=( const BrushDrawVisitor& other ) -> BrushDrawVisitor& = delete;
+    auto operator=( BrushDrawVisitor&& other ) -> BrushDrawVisitor& = delete;
 
-    ~BspDrawVisitor() override = default;
+    ~BrushDrawVisitor() override = default;
 
     auto apply( Group& node ) -> void override {
         //
@@ -60,20 +60,20 @@ public:
         _stack.pop();
     }
 
-    // Acyclic dispatch: only BspDrawable leaves are drawn.
+    // Acyclic dispatch: only BrushDrawable leaves are drawn.
     auto apply( Leaf& node ) -> void override {
-        auto bspNode = dynamic_cast<BspDrawable*>( &node );
+        auto brushNode = dynamic_cast<BrushDrawable*>( &node );
 
-        if ( bspNode == nullptr ) {
+        if ( brushNode == nullptr ) {
             return;
         }
 
-        apply( *bspNode );
+        apply( *brushNode );
     }
 
     // The actual draw command for this node type: descriptor set, push
     // constants and the whole map draw.
-    auto apply( BspDrawable& node ) -> void {
+    auto apply( BrushDrawable& node ) -> void {
         const auto model = _stack.top();
 
         auto descriptorSet = node.descriptorSet();
