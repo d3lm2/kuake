@@ -19,7 +19,7 @@ export constexpr auto d_defaultSoundPacketAttenuation = float{ 1.0f };
 export constexpr auto d_defaultViewHeight = int32_t{ 22 };  // Defaults for clientinfo messages.
 export constexpr auto d_entAlphaDefault = uint8_t{
     0 };  //entity's alpha is "default" (i.e. water obeys r_wateralpha) -- must be zero so zeroed out memory works
-export constexpr auto d_entAlphaZero = uint8_t{ 1 };    //entity is invisible (lowest possible alpha)
+export constexpr auto d_entAlphaZero = uint8_t{ 1 };   //entity is invisible (lowest possible alpha)
 export constexpr auto d_entAlphaOne = uint8_t{ 255 };  //entity is fully opaque (highest possible alpha)
 
 // Entity alpha and entity scale conversion helpers.
@@ -43,26 +43,24 @@ export auto entityAlphaEncode( const float alpha ) -> uint8_t {
 
 // Client converts alpha to float for rendering.
 export auto entityAlphaDecode( const uint8_t alpha ) -> float {
-    const auto raw = static_cast<uint8_t>( alpha );
-    if ( raw == d_entAlphaDefault ) {
+    if ( alpha == d_entAlphaDefault ) {
         return 1.0f;
     }
 
-    return ( static_cast<float>( raw ) - 1.0f ) / 254.0f;
+    return ( static_cast<float>( alpha ) - 1.0f ) / 254.0f;
 }
 
 // Server converts alpha to float for savegame.
 export auto entityAlphaToSave( const uint8_t alpha ) -> float {
-    const auto raw = static_cast<uint8_t>( alpha );
-    if ( raw == d_entAlphaDefault ) {
+    if ( alpha == d_entAlphaDefault ) {
         return 0.0f;
     }
 
-    if ( raw == d_entAlphaZero ) {
+    if ( alpha == d_entAlphaZero ) {
         return -1.0f;
     }
 
-    return ( static_cast<float>( raw ) - 1.0f ) / 254.0f;
+    return ( static_cast<float>( alpha ) - 1.0f ) / 254.0f;
 }
 
 // Convert entity scale to byte.
@@ -107,7 +105,8 @@ export constexpr auto d_uOrigin1 = uint32_t{ 1U << 1 };
 export constexpr auto d_uOrigin2 = uint32_t{ 1U << 2 };
 export constexpr auto d_uOrigin3 = uint32_t{ 1U << 3 };
 export constexpr auto d_uAngle2 = uint32_t{ 1U << 4 };
-export constexpr auto d_uStep = uint32_t{ 1U << 5 };  //johnfitz -- was U_NOLERP, renamed since it's only used for MOVETYPE_STEP
+export constexpr auto d_uStep =
+    uint32_t{ 1U << 5 };  //johnfitz -- was U_NOLERP, renamed since it's only used for MOVETYPE_STEP
 export constexpr auto d_uFrame = uint32_t{ 1U << 6 };
 export constexpr auto d_uSignal = uint32_t{ 1U << 7 };  // just differentiates from other updates
 
@@ -121,11 +120,12 @@ export constexpr auto d_uEffects = uint32_t{ 1U << 13 };
 export constexpr auto d_uLongEntity = uint32_t{ 1U << 14 };
 //johnfitz -- PROTOCOL_FITZQUAKE -- new bits
 export constexpr auto d_uExtend1 = uint32_t{ 1U << 15 };
-export constexpr auto d_uAlpha = uint32_t{ 1U << 16 };   // 1 byte, uses entityAlphaEncode, not sent if equal to baseline
+export constexpr auto d_uAlpha = uint32_t{ 1U << 16 };  // 1 byte, uses entityAlphaEncode, not sent if equal to baseline
 export constexpr auto d_uFrame2 = uint32_t{ 1U << 17 };  // 1 byte, this is .frame & 0xFF00 (second byte)
 export constexpr auto d_uModel2 = uint32_t{ 1U << 18 };  // 1 byte, this is .modelindex & 0xFF00 (second byte)
 export constexpr auto d_uLerpFinish = uint32_t{
-    1U << 19 };  // 1 byte, 0.0-1.0 maps to 0-255, not sent if exactly 0.1, this is ent->v.nextthink - sv.time, used for lerping
+    1U
+    << 19 };  // 1 byte, 0.0-1.0 maps to 0-255, not sent if exactly 0.1, this is ent->v.nextthink - sv.time, used for lerping
 export constexpr auto d_uScale = uint32_t{ 1U << 20 };  // 1 byte, for PROTOCOL_RMQ PRFL_EDICTSCALE
 export constexpr auto d_uUnused21 = uint32_t{ 1U << 21 };
 export constexpr auto d_uUnused22 = uint32_t{ 1U << 22 };
@@ -185,7 +185,7 @@ export constexpr auto d_sndLargeSound = uint32_t{ 1U << 4 };   // a short soundi
 //johnfitz -- PROTOCOL_FITZQUAKE -- flags for entity baseline messages
 export constexpr auto d_bLargeModel = uint32_t{ 1U << 0 };  // modelindex is short instead of byte
 export constexpr auto d_bLargeFrame = uint32_t{ 1U << 1 };  // frame is short instead of byte
-export constexpr auto d_bAlpha = uint32_t{ 1U << 2 };       // 1 byte, uses entityAlphaEncode, not sent if d_entAlphaDefault
+export constexpr auto d_bAlpha = uint32_t{ 1U << 2 };  // 1 byte, uses entityAlphaEncode, not sent if d_entAlphaDefault
 export constexpr auto d_bScale = uint32_t{ 1U << 3 };
 //johnfitz
 
@@ -200,19 +200,19 @@ export constexpr auto d_bScale = uint32_t{ 1U << 3 };
 export constexpr auto d_svcBad = uint8_t{ 0 };
 export constexpr auto d_svcNop = uint8_t{ 1 };
 export constexpr auto d_svcDisconnect = uint8_t{ 2 };
-export constexpr auto d_svcUpdateStat = uint8_t{ 3 };  // [byte] [long]
-export constexpr auto d_svcVersion = uint8_t{ 4 };     // [long] server version
-export constexpr auto d_svcSetView = uint8_t{ 5 };     // [short] entity number
-export constexpr auto d_svcSound = uint8_t{ 6 };       // <see code>
-export constexpr auto d_svcTime = uint8_t{ 7 };        // [float] server time
-export constexpr auto d_svcPrint = uint8_t{ 8 };       // [string] null terminated string
-export constexpr auto d_svcStuffText = uint8_t{ 9 };   // [string] stuffed into client's console buffer
-                                                      // the string should be \n terminated
-export constexpr auto d_svcSetAngle = uint8_t{ 10 };  // [angle3] set the view angle to this absolute value
-export constexpr auto d_svcServerInfo = uint8_t{ 11 };  // [long] version
-                                                       // [string] signon string
-                                                       // [string]..[0]model cache
-                                                       // [string]...[0]sounds cache
+export constexpr auto d_svcUpdateStat = uint8_t{ 3 };     // [byte] [long]
+export constexpr auto d_svcVersion = uint8_t{ 4 };        // [long] server version
+export constexpr auto d_svcSetView = uint8_t{ 5 };        // [short] entity number
+export constexpr auto d_svcSound = uint8_t{ 6 };          // <see code>
+export constexpr auto d_svcTime = uint8_t{ 7 };           // [float] server time
+export constexpr auto d_svcPrint = uint8_t{ 8 };          // [string] null terminated string
+export constexpr auto d_svcStuffText = uint8_t{ 9 };      // [string] stuffed into client's console buffer
+                                                          // the string should be \n terminated
+export constexpr auto d_svcSetAngle = uint8_t{ 10 };      // [angle3] set the view angle to this absolute value
+export constexpr auto d_svcServerInfo = uint8_t{ 11 };    // [long] version
+                                                          // [string] signon string
+                                                          // [string]..[0]model cache
+                                                          // [string]...[0]sounds cache
 export constexpr auto d_svcLightStyle = uint8_t{ 12 };    // [byte] [string]
 export constexpr auto d_svcUpdateName = uint8_t{ 13 };    // [byte] [string]
 export constexpr auto d_svcUpdateFrags = uint8_t{ 14 };   // [byte] [short]
@@ -240,9 +240,11 @@ export constexpr auto d_svcCutscene = uint8_t{ 34 };
 //johnfitz -- PROTOCOL_FITZQUAKE -- new server messages
 export constexpr auto d_svcSkybox = uint8_t{ 37 };  // [string] name
 export constexpr auto d_svcBf = uint8_t{ 40 };
-export constexpr auto d_svcFog = uint8_t{ 41 };                // [byte] density [byte] red [byte] green [byte] blue [float] time
-export constexpr auto d_svcSpawnBaseline2 = uint8_t{ 42 };     // support for large modelindex, large framenum, alpha, using flags
-export constexpr auto d_svcSpawnStatic2 = uint8_t{ 43 };       // support for large modelindex, large framenum, alpha, using flags
+export constexpr auto d_svcFog = uint8_t{ 41 };  // [byte] density [byte] red [byte] green [byte] blue [float] time
+export constexpr auto d_svcSpawnBaseline2 =
+    uint8_t{ 42 };  // support for large modelindex, large framenum, alpha, using flags
+export constexpr auto d_svcSpawnStatic2 =
+    uint8_t{ 43 };  // support for large modelindex, large framenum, alpha, using flags
 export constexpr auto d_svcSpawnStaticSound2 = uint8_t{ 44 };  // [coord3] [short] samp [byte] vol [byte] aten
 //johnfitz
 

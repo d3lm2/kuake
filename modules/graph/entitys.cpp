@@ -1,34 +1,53 @@
 module;
 
+#include <cstdint>
+
 export module graph : entitys;
 
 import common;
+import protocol;
 
 namespace tire {
 
-#define MAXCLIPPLANES 11
+constexpr auto d_maxClipPlanes = int32_t{ 11 };
 
-#define TOP_RANGE 16  // soldier uniform colors
-#define BOTTOM_RANGE 96
+// soldier uniform colors
+constexpr auto d_topRange = int32_t{ 16 };
+
+constexpr auto d_bottomRange = int32_t{ 96 };
 
 //=============================================================================
 
-typedef struct lightcache_s {
-    int surfidx;  // < 0: black surface; == 0: no cache; > 0: 1+index of surface
+struct lightcache_s {
+    // < 0: black surface; == 0: no cache; > 0: 1+index of surface
+    int surfidx;
+
     vec3_t pos;
     short ds;
     short dt;
-} lightcache_t;
+};
+using lightcache_t = lightcache_s;
 
 //johnfitz -- for lerping
-#define LERP_MOVESTEP ( 1 << 0 )    //this is a MOVETYPE_STEP entity, enable movement lerp
-#define LERP_RESETANIM ( 1 << 1 )   //disable anim lerping until next anim frame
-#define LERP_RESETANIM2 ( 1 << 2 )  //set this and previous flag to disable anim lerping for two anim frames
-#define LERP_RESETMOVE ( 1 << 3 )   //disable movement lerping until next origin/angles change
-#define LERP_FINISH ( 1 << 4 )      //use lerpfinish time from server update instead of assuming interval of 0.1
+//
+// this is a MOVETYPE_STEP entity, enable movement lerp
+constexpr auto d_lerpMoveStep = uint8_t{ 1U << 0 };
+
+//disable anim lerping until next anim frame
+constexpr auto d_lerpResetAnim = uint8_t{ 1U << 1 };
+
+//set this and previous flag to disable anim lerping for two anim frames
+constexpr auto d_lerpResetAnim2 = uint8_t{ 1U << 2 };
+
+//disable movement lerping until next origin/angles change
+constexpr auto d_lerpResetMove = uint8_t{ 1U << 3 };
+
+//use lerpfinish time from server update instead of assuming interval of 0.1
+constexpr auto d_lerpFinish = uint8_t{ 1U << 4 };
+
 //johnfitz
 
-typedef struct entity_s {
+struct entity_s {
     qboolean forcelink;  // model changed
 
     int update_type;
@@ -70,10 +89,11 @@ typedef struct entity_s {
 
     float traildelay;  // time left until next particle trail update
     vec3_t trailorg;   // previous particle trail point
-} entity_t;
+};
+using entity_t = entity_s;
 
 // !!! if this is changed, it must be changed in asm_draw.h too !!!
-typedef struct {
+using refdef_t = struct {
     vrect_t vrect;  // subwindow in video for refresh
                     // FIXME: not need vrect next field here?
     vec3_t vieworg;
@@ -82,5 +102,5 @@ typedef struct {
     float basefov;
     float fov_x, fov_y;
     int scale;
-} refdef_t;
+};
 }  // namespace tire

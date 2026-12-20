@@ -22,6 +22,7 @@ namespace tire {
 export struct Time final {
     Time( const Time& rhs ) = delete;
     Time( Time&& rhs ) = delete;
+
     auto operator=( const Time& rhs ) -> Time& = delete;
     auto operator=( Time&& rhs ) -> Time& = delete;
 
@@ -73,9 +74,7 @@ export struct Time final {
     }
 
     // Advances realtime and recomputes the frame duration, also feeds the
-    // frame statistics accumulators (ironwail Host_AdvanceTime parity, the
-    // timescale/framerate adjustments are out of scope until such cvars
-    // exist).
+    // frame statistics accumulators.
     static auto hostAdvanceTime( double dt ) -> void {
         auto* ptr = Time::ptr();
 

@@ -138,6 +138,7 @@ kuake_module(graph        BASE_DIR modules
                           context
                           mdl
                           bsp
+                          protocol
 )
 
 kuake_module(pak BASE_DIR modules
