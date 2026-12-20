@@ -87,7 +87,7 @@ public:
     }
 
     [[nodiscard]]
-    auto findFirstUnoccupiedSlot() const -> std::optional<size_t> {
+    auto firstEmptySlot() const -> std::optional<size_t> {
         for ( size_t entityIndex{}; entityIndex < _entityCapacity; ++entityIndex ) {
             if ( entityAt( entityIndex )->free ) {
                 return entityIndex;
@@ -148,7 +148,9 @@ public:
             return;
         }
 
-        entityAt( entityIndex )->free = true;
+        auto en = entityAt( entityIndex );
+
+        en->free = true;
     }
 
     auto operator[]( size_t entityIndex ) -> entity_type* {

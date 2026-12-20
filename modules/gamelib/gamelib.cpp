@@ -167,8 +167,7 @@ public:
             _progData->globalsTyped()->mapname = *mapNameString;
         }
 
-        auto* client = edict( d_clientEntity );
-        client->free = true;
+        _entitiesData->disableSlot( static_cast<size_t>( d_clientEntity ) );
 
         auto* marker = edict( d_spawnMarkerEntity );
         marker->free = false;
@@ -414,7 +413,7 @@ public:
             auto* entity = edict( number );
 
             if ( entity->free && ( entity->freetime < 2.0f || _time - entity->freetime > 0.5f ) ) {
-                std::memset( entity, 0, _entitiesData->entityStride() );
+                _entitiesData->zeroSlot( i );
                 entity->free = false;
 
                 return number;
@@ -422,19 +421,14 @@ public:
         }
 
         // NOTE: PARANOID.
-        // if ( _entitiesData->activeEntityCount() >= d_maxEdicts ) {
-        //     log::error( "edict capacity of {} exhausted", d_maxEdicts );
-        //     return std::unexpected( ResultCodesEnum::QCVM_UNKNOWN_ERROR );
-        // }
+        if ( _entitiesData->activeEntityCount() >= _entitiesData->entityCapacity() ) {
+            log::error( "edict capacity of {} exhausted", _entitiesData->entityCapacity() );
+            return std::unexpected( ResultCodesEnum::QCVM_UNKNOWN_ERROR );
+        }
 
         const auto number = static_cast<int32_t>( _entitiesData->activeEntityCount() );
 
-        _entitiesData->setActiveEntityCount( _entitiesData->activeEntityCount() + 1 );
-
-        auto* entity = edict( number );
-        std::memset( entity, 0, _entitiesData->entityStride() );
-
-        entity->free = false;
+        _entitiesData->push_back( edict_t{} );
 
         return number;
     }
