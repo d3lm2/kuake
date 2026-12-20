@@ -2,6 +2,7 @@ module;
 
 #include <cstddef>
 #include <cstring>
+#include <optional>
 
 export module gamelib : entitiesvector;
 
@@ -85,6 +86,17 @@ public:
         return _activeEntityCount;
     }
 
+    [[nodiscard]]
+    auto findFirstUnoccupiedSlot() const -> std::optional<size_t> {
+        for ( size_t entityIndex{}; entityIndex < _entityCapacity; ++entityIndex ) {
+            if ( entityAt( entityIndex )->free ) {
+                return entityIndex;
+            }
+        }
+
+        return std::nullopt;
+    }
+
     auto setActiveEntityCount( size_t activeEntityCount ) -> void {
         //
         _activeEntityCount = activeEntityCount;
@@ -123,6 +135,22 @@ public:
         return reinterpret_cast<const entity_type*>( _entityStorage + entityIndex * _entityStride );
     }
 
+    auto zeroSlot( size_t entityIndex ) -> void {
+        if ( entityIndex >= _entityCapacity ) {
+            return;
+        }
+
+        std::memset( bytesAt( entityIndex ), 0, _entityStride );
+    }
+
+    auto disableSlot( size_t entityIndex ) -> void {
+        if ( entityIndex >= _entityCapacity ) {
+            return;
+        }
+
+        entityAt( entityIndex )->free = true;
+    }
+
     auto operator[]( size_t entityIndex ) -> entity_type* {
         //
         return entityAt( entityIndex );
@@ -144,6 +172,7 @@ public:
         auto* const inserted = bytesAt( at );
         std::memcpy( inserted, &entity, sizeof( entity_type ) );
         std::memset( inserted + sizeof( entity_type ), 0, _entityStride - sizeof( entity_type ) );
+        entityAt( at )->free = false;
 
         ++_activeEntityCount;
     }
