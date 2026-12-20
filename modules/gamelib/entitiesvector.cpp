@@ -154,11 +154,22 @@ public:
     }
 
 private:
+    // Max-aligned raw storage for all entity slots.
     std::byte* _entityStorage{};
 
+    // Byte distance between consecutive entity
+    // slots, including dynamic fields and padding.
     size_t _entityStride{};
+
+    // Byte offset of the entity
+    // fields within each storage slot.
     size_t _entityFieldOffset{};
+
+    // Total entity slots.
     size_t _entityCapacity{};
+
+    // Number of entity slots currently
+    // considered active.
     size_t _activeEntityCount{};
 };
 
