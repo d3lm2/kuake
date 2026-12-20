@@ -680,7 +680,7 @@ private:
     }
 
     auto fieldPointer( uint32_t e, int32_t o ) -> uint32_t* {
-        auto* entity = _entitiesData->entityBytes( static_cast<size_t>( e ) );
+        auto* entity = _entitiesData->bytesAt( static_cast<size_t>( e ) );
         return reinterpret_cast<uint32_t*>( entity + _entitiesData->entityFieldOffset() ) + o;
     }
 

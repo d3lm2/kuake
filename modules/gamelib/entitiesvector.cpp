@@ -101,26 +101,56 @@ public:
         return _entityStorage;
     }
 
-    auto entityBytes( size_t entityIndex ) -> std::byte* {
+    auto bytesAt( size_t entityIndex ) -> std::byte* {
         //
         return _entityStorage + entityIndex * _entityStride;
     }
 
     [[nodiscard]]
-    auto entityBytes( size_t entityIndex ) const -> const std::byte* {
+    auto bytesAt( size_t entityIndex ) const -> const std::byte* {
         //
         return _entityStorage + entityIndex * _entityStride;
     }
 
-    auto entity( size_t entityIndex ) -> entity_type* {
+    auto entityAt( size_t entityIndex ) -> entity_type* {
         //
         return reinterpret_cast<entity_type*>( _entityStorage + entityIndex * _entityStride );
     }
 
     [[nodiscard]]
-    auto entity( size_t entityIndex ) const -> const entity_type* {
+    auto entityAt( size_t entityIndex ) const -> const entity_type* {
         //
         return reinterpret_cast<const entity_type*>( _entityStorage + entityIndex * _entityStride );
+    }
+
+    auto operator[]( size_t entityIndex ) -> entity_type* {
+        //
+        return entityAt( entityIndex );
+    }
+
+    [[nodiscard]]
+    auto operator[]( size_t entityIndex ) const -> const entity_type* {
+        //
+        return entityAt( entityIndex );
+    }
+
+    auto insert( size_t at, entity_type entity ) -> void {
+        if ( _activeEntityCount >= _entityCapacity || at > _activeEntityCount ) {
+            return;
+        }
+
+        std::memmove( bytesAt( at + 1 ), bytesAt( at ), ( _activeEntityCount - at ) * _entityStride );
+
+        auto* const inserted = bytesAt( at );
+        std::memcpy( inserted, &entity, sizeof( entity_type ) );
+        std::memset( inserted + sizeof( entity_type ), 0, _entityStride - sizeof( entity_type ) );
+
+        ++_activeEntityCount;
+    }
+
+    auto push_back( entity_type entity ) -> void {
+        //
+        insert( _activeEntityCount, entity );
     }
 
 private:

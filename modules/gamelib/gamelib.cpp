@@ -386,7 +386,7 @@ public:
             return PlayerStateSct{};
         }
 
-        const auto* player = _entitiesData->entity( static_cast<size_t>( d_clientEntity ) );
+        const auto* player = _entitiesData->entityAt( static_cast<size_t>( d_clientEntity ) );
 
         auto state = PlayerStateSct{};
         state._origin = algebra::vector3f{ player->v.origin };
@@ -476,7 +476,7 @@ public:
         }
 
         for ( auto i = next; i < _entitiesData->activeEntityCount(); ++i ) {
-            const auto* entity = _entitiesData->entity( i );
+            const auto* entity = _entitiesData->entityAt( i );
             if ( !entity->free ) {
                 return static_cast<int32_t>( i );
             }
@@ -638,7 +638,7 @@ public:
 private:
     auto edict( int32_t entityNumber ) -> edict_t* {
         //
-        return _entitiesData->entity( static_cast<size_t>( entityNumber ) );
+        return _entitiesData->entityAt( static_cast<size_t>( entityNumber ) );
     }
 
     auto validEntityNumber( int32_t entityNumber ) const -> bool {
@@ -651,7 +651,7 @@ private:
             return false;
         }
 
-        const auto* entity = _entitiesData->entity( static_cast<size_t>( entityNumber ) );
+        const auto* entity = _entitiesData->entityAt( static_cast<size_t>( entityNumber ) );
 
         return !entity->free;
     }

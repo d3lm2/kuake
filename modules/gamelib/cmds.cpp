@@ -47,7 +47,7 @@ auto G_INT( QCVM* vm, int32_t parm ) -> int32_t& {
 
 auto G_EDICT( QCVM* vm, int32_t parm ) -> edict_t* {
     //
-    return vm->_entitiesData->entity( static_cast<size_t>( vm->_progData->globals()[parm]._i ) );
+    return vm->_entitiesData->entityAt( static_cast<size_t>( vm->_progData->globals()[parm]._i ) );
 }
 
 auto G_EDICTNUM( QCVM* vm, int32_t parm ) -> int32_t {
@@ -768,7 +768,7 @@ This was a major timewaster in progs, so it was converted to C
 */
 auto PF_changeyaw( QCVM* vm, GameLib* gm ) -> ResultCodesEnum {
     const auto self = static_cast<size_t>( vm->_progData->globalsTyped()->self );
-    auto* ent = vm->_entitiesData->entity( self );
+    auto* ent = vm->_entitiesData->entityAt( self );
 
     auto current = repeat( ent->v.angles[1], 0.0f, 360.0f );
     const auto ideal = ent->v.ideal_yaw;
