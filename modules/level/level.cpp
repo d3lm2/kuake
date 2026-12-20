@@ -12,7 +12,7 @@ export module level : level;
 import engcontrol;
 import graph;
 import mdl;
-import pak;
+import fileres;
 import bsp;
 
 namespace tire {

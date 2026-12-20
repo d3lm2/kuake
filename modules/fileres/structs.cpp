@@ -4,7 +4,7 @@ module;
 #include <string>
 #include <cstdint>
 
-export module pak : structs;
+export module fileres : structs;
 
 namespace tire {
 

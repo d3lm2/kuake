@@ -141,7 +141,7 @@ kuake_module(graph        BASE_DIR modules
                           protocol
 )
 
-kuake_module(pak BASE_DIR modules
+kuake_module(fileres BASE_DIR modules
                           DEPS log
                           console
                           common
@@ -172,7 +172,7 @@ kuake_module(bsp BASE_DIR modules
 
 kuake_module(level BASE_DIR modules
                           DEPS log
-                          pak
+                          fileres
                           mdl
                           graph
                           engcontrol
@@ -221,7 +221,7 @@ kuake_module(client       BASE_DIR kuake/kc
                           pipeline
                           glfw
                           vulkan
-                          pak
+                          fileres
                           level
                           mdl
                            image
@@ -242,7 +242,7 @@ kuake_module(server         BASE_DIR kuake/ks
                             transport
                             protocol
                             level
-                            pak
+                            fileres
                             bsp
                             gamelib
 )

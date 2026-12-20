@@ -10,7 +10,7 @@ import common;
 import log;
 import engcontrol;
 import time;
-import pak;
+import fileres;
 import io;
 
 // ============================================================================

@@ -17,7 +17,7 @@ export module level : levelclient;
 
 import program;
 import pipeline;
-import pak;
+import fileres;
 import bsp;
 import mdl;
 import graph;

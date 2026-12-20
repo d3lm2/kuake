@@ -18,7 +18,7 @@ import log;
 import time;
 import protocol;
 import level;
-import pak;
+import fileres;
 
 import gamelib;
 

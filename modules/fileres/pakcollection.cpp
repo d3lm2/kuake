@@ -11,7 +11,7 @@ module;
 #include <string_view>
 #include <vector>
 
-export module pak : pakcollection;
+export module fileres : pakcollection;
 
 import log;
 

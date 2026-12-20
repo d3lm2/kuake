@@ -10,7 +10,7 @@ module;
 #include <cstring>
 #include <unordered_map>
 
-export module pak : pak;
+export module fileres : pak;
 
 import common;
 
