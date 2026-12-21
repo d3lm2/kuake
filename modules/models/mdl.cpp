@@ -10,7 +10,7 @@ module;
 #include <format>
 #include <utility>
 
-export module mdl : mdl;
+export module models : mdl;
 
 import common;
 

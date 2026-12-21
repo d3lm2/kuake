@@ -23,7 +23,7 @@ module;
 
 #include <array>
 
-export module mdl : anorms;
+export module models : anorms;
 
 namespace tire {
 

@@ -11,7 +11,7 @@ export module level : level;
 
 import engcontrol;
 import graph;
-import mdl;
+import models;
 import fileres;
 import bsp;
 

@@ -6,7 +6,7 @@ module;
 #include <cstdint>
 #include <vector>
 
-export module mdl : mdldef;
+export module models : mdldef;
 
 import algebra;
 

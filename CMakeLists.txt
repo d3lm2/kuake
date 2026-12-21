@@ -136,7 +136,7 @@ kuake_module(graph        BASE_DIR modules
                           algebra
                           mesh
                           context
-                          mdl
+                          models
                           bsp
                           protocol
 )
@@ -151,7 +151,7 @@ kuake_module(protocol BASE_DIR modules
                           DEPS common
 )
 
-kuake_module(mdl          BASE_DIR modules
+kuake_module(models       BASE_DIR modules
                           DEPS log
                           common
                           context
@@ -173,7 +173,7 @@ kuake_module(bsp BASE_DIR modules
 kuake_module(level BASE_DIR modules
                           DEPS log
                           fileres
-                          mdl
+                          models
                           graph
                           engcontrol
                           context
@@ -223,7 +223,7 @@ kuake_module(client       BASE_DIR kuake/kc
                           vulkan
                           fileres
                           level
-                          mdl
+                          models
                            image
                           io
                           transport

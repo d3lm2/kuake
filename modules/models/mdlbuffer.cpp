@@ -14,7 +14,7 @@ module;
 
 #include "vma/vk_mem_alloc.h"
 
-export module mdl : mdlbuffer;
+export module models : mdlbuffer;
 
 import algebra;
 import : mdldef;
