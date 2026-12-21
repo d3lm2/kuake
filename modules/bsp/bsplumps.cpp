@@ -72,7 +72,9 @@ export struct BspPlane {
 export struct BspModel {
     vector3f _mins{};
     vector3f _maxs{};
+
     vector3f _origin{};
+
     std::array<int32_t, d_maxMapHulls> _headnode{};
 
     // not including the solid leaf 0
