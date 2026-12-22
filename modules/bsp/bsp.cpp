@@ -1,5 +1,6 @@
 module;
 
+#include <print>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -9,7 +10,6 @@ module;
 #include <expected>
 #include <limits>
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -391,18 +391,19 @@ private:
             return std::unexpected( entitiesLump.error() );
         }
 
-        // Entity lump bytes convert into the raw entity text, one character
-        // per byte, NUL padding included.
+        // Entity lump bytes converted into the raw entity text.
         auto entityText = std::string{};
         entityText.reserve( entitiesLump.value().size() );
 
+        // NOTE: Maybe more C++ way to convert sequence of bytes
+        // intu sequence of ASCII caracters?
         for ( const auto element : entitiesLump.value() ) {
             entityText.push_back( static_cast<char>( element ) );
         }
 
         // Entity text parses into the entity block list once, at parse
         // time, with the tolerant parser below.
-        auto entities = parseEntities( entityText );
+        auto entities = parseEdicts( entityText );
 
         _entities = std::move( entities );
 
@@ -985,46 +986,63 @@ private:
         }
     }
 
-    // Parses the entity lump text into a list of key/value entities
+    // Parses the entity lump text (all BSP edicts data as
+    // single string) into a list of key/value entities.
     // (ED_ParseEdict).
+    //
+    //  edict example block:
+    //
+    //  {
+    //      "spawnflags" "3072"
+    //      "wait" "5"
+    //      "sounds" "2"
+    //      "message" "You can jump across..."
+    //      "classname" "trigger_multiple"
+    //      "targetname" "t32"
+    //      "model" "*50"
+    //  }
     //
     // One brace block per entity, "key" "value" pairs, keys and values
     // truncated to the engine limits. Stray tokens between blocks are
     // tolerated, an unterminated block keeps what was parsed.
-    auto parseEntities( std::string_view text ) -> std::vector<EntityRawData> {
-        // COM_Parse style tokenizer for the entity text.
+    auto parseEdicts( std::string_view text ) -> std::vector<EntityRawData> {
         //
         // Skips whitespace, reads quoted strings with the
         // quotes stripped and single character braces.
-        // Advances the read position, nullopt at end of input.
         const auto parseToken = []( std::string_view data, size_t& pos ) -> std::optional<std::string_view> {
+            // Skip leading whitespace.
             while ( ( pos < data.size() ) && ( data[pos] <= ' ' ) ) {
                 ++pos;
             }
 
+            // Whitespace only?
             if ( pos >= data.size() ) {
                 return std::nullopt;
             }
 
+            // Leading quote arrive...
             if ( data[pos] == '"' ) {
                 ++pos;
 
                 const auto start = pos;
 
+                // ...advance to closing quote.
                 while ( ( pos < data.size() ) && ( data[pos] != '"' ) ) {
                     ++pos;
                 }
 
+                // All nice - we got a quote-enclosed token.
                 const auto token = data.substr( start, pos - start );
 
                 if ( pos < data.size() ) {
-                    ++pos;  // Consume the closing quote.
+                    // Consume the closing quote.
+                    ++pos;
                 }
 
                 return token;
             }
 
-            // Single character tokens for the brace block structure.
+            // A token consist single character '{' or '}'.
             if ( ( data[pos] == '{' ) || ( data[pos] == '}' ) ) {
                 const auto token = data.substr( pos, 1 );
 
@@ -1061,6 +1079,8 @@ private:
             auto entity = EntityRawData{};
 
             while ( true ) {
+                // TODO: Add a parse time edict key checker - keys
+                // must belongs to set of some predefined "keywords".
                 const auto key = parseToken( text, pos );
 
                 if ( !key.has_value() ) {
@@ -1080,12 +1100,12 @@ private:
                 auto keyName = std::string{ key.value() };
                 auto valueText = std::string{ value.value() };
 
-                if ( keyName.size() > static_cast<size_t>( d_maxKey ) ) {
-                    keyName.resize( static_cast<size_t>( d_maxKey ) );
+                if ( keyName.size() > d_maxKey ) {
+                    keyName.resize( d_maxKey );
                 }
 
-                if ( valueText.size() > static_cast<size_t>( d_maxValue ) ) {
-                    valueText.resize( static_cast<size_t>( d_maxValue ) );
+                if ( valueText.size() > d_maxValue ) {
+                    valueText.resize( d_maxValue );
                 }
 
                 entity.append( std::move( keyName ), std::move( valueText ) );

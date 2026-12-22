@@ -44,10 +44,9 @@ export constexpr auto d_maxMapVisibility = int32_t{ 0x100000 };
 
 export constexpr auto d_maxMapPortals = int32_t{ 65536 };
 
-// key / value pair sizes
-
-export constexpr auto d_maxKey = int32_t{ 32 };
-export constexpr auto d_maxValue = int32_t{ 1024 };
+// edicts key / value pair sizes
+export constexpr auto d_maxKey = size_t{ 32 };
+export constexpr auto d_maxValue = size_t{ 1024 };
 
 // Quake 1 BSP format version.
 export constexpr auto d_bspVersion = int32_t{ 29 };
