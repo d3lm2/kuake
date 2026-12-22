@@ -19,7 +19,7 @@ using namespace algebra;
 // === Texture related data ===
 
 // Texture mapping info for a face.
-struct TexInfo {
+struct BspTexInfo {
     // Two vector4f rows ([s/t][xyz offset]): texture axes.
     // Each row is the texture's S or T unit vector in world space.
     // The 4th component is the projection offset.
@@ -68,7 +68,8 @@ export struct BspPlane {
     int32_t _type{};
 };
 
-// Sub-model with its own BSP tree, bounds and hull roots.
+// Brush-model descriptor, with entry 0 representing the world
+// and subsequent entries representing inline submodels.
 export struct BspModel {
     vector3f _mins{};
     vector3f _maxs{};

@@ -159,7 +159,7 @@ export struct BspFaceVertex {
 export struct BspFaceGeometry {
     std::vector<BspFaceVertex> _vertices{};
 
-    // Index into TexInfo array.
+    // Index into BspTexInfo array.
     int32_t _texInfo{};
 };
 

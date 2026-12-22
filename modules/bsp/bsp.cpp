@@ -51,6 +51,8 @@ export enum class BspParseError {
 export template <typename T>
 auto readLump( std::span<const std::byte> data, const BspLumpEntry& entry )
     -> std::expected<std::vector<T>, BspParseError> {
+    //
+
     if ( ( entry._offset < 0 ) || ( entry._size < 0 ) ) {
         return std::unexpected( BspParseError::TRUNCATED_DATA );
     }
@@ -165,7 +167,7 @@ public:
     }
 
     [[nodiscard]]
-    auto texInfo() const -> std::vector<TexInfo> {
+    auto texInfo() const -> std::vector<BspTexInfo> {
         //
         return _texInfo;
     }
@@ -345,7 +347,7 @@ private:
 
         _vertices = std::move( vertices.value() );
 
-        auto texInfo = readLump<TexInfo>( _bspData, _bspHeader._texinfo );
+        auto texInfo = readLump<BspTexInfo>( _bspData, _bspHeader._texinfo );
 
         if ( !texInfo.has_value() ) {
             return std::unexpected( texInfo.error() );
@@ -478,9 +480,10 @@ private:
         _models = std::move( models.value() );
 
         // A map without any model carries no collision at all.
-        if ( _models.empty() ) {
-            return std::unexpected( BspParseError::BAD_REFERENCE );
-        }
+        // PARANOID
+        // if ( _models.empty() ) {
+        //     return std::unexpected( BspParseError::BAD_REFERENCE );
+        // }
 
         return {};
     }
@@ -1143,22 +1146,27 @@ private:
     // Decoded bsp lumps, as it presents in file.
     std::vector<BspPlane> _planes{};
     std::vector<BspVertex> _vertices{};
-    std::vector<TexInfo> _texInfo{};
+    std::vector<BspTexInfo> _texInfo{};
     std::vector<BspFaceShort> _faces{};
     std::vector<BspEdgeShort> _edges{};
     std::vector<int32_t> _surfEdges{};
     std::vector<std::byte> _lightData{};
+
     std::vector<EntityRawData> _entities{};
+
     std::vector<std::byte> _visibility{};
     std::vector<BspNodeShort> _nodes{};
     std::vector<BspClipNodeShort> _clipNodes{};
     std::vector<BspLeafShort> _leaves{};
     std::vector<uint16_t> _markFaces{};
+
+    // 0 - world, other - doors, platforms submodels.
     std::vector<BspModel> _models{};
 
     // Decoded and placed in more convinient layout bsp data.
     std::vector<BspTexture> _textures{};
     std::vector<BspFaceGeometry> _faceGeometry{};
+
     BspLightmapAtlas _lightmapAtlas{};
 };
 
