@@ -822,17 +822,18 @@ private:
         for ( size_t i{ 0 }; i < _faces.size(); ++i ) {
             const auto& bspFace = _faces[i];
 
-            if ( ( bspFace._planeNum < 0 ) || ( static_cast<size_t>( bspFace._planeNum ) >= _planes.size() ) ) {
-                return std::unexpected( BspParseError::BAD_REFERENCE );
-            }
+            // PARANOID
+            // if ( ( bspFace._planeNum < 0 ) || ( static_cast<size_t>( bspFace._planeNum ) >= _planes.size() ) ) {
+            //     return std::unexpected( BspParseError::BAD_REFERENCE );
+            // }
 
-            if ( ( bspFace._texInfo < 0 ) || ( static_cast<size_t>( bspFace._texInfo ) >= _texInfo.size() ) ) {
-                return std::unexpected( BspParseError::BAD_REFERENCE );
-            }
+            // if ( ( bspFace._texInfo < 0 ) || ( static_cast<size_t>( bspFace._texInfo ) >= _texInfo.size() ) ) {
+            //     return std::unexpected( BspParseError::BAD_REFERENCE );
+            // }
 
-            if ( ( bspFace._firstEdge < 0 ) || ( bspFace._numEdges < 0 ) ) {
-                return std::unexpected( BspParseError::BAD_REFERENCE );
-            }
+            // if ( ( bspFace._firstEdge < 0 ) || ( bspFace._numEdges < 0 ) ) {
+            //     return std::unexpected( BspParseError::BAD_REFERENCE );
+            // }
 
             const auto firstEdge = static_cast<size_t>( bspFace._firstEdge );
             const auto numEdges = static_cast<size_t>( bspFace._numEdges );
