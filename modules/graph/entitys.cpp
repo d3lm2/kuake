@@ -26,6 +26,7 @@ struct lightcache_s {
     short ds;
     short dt;
 };
+
 using lightcache_t = lightcache_s;
 
 //johnfitz -- for lerping
@@ -90,10 +91,11 @@ struct entity_s {
     float traildelay;  // time left until next particle trail update
     vec3_t trailorg;   // previous particle trail point
 };
+
 using entity_t = entity_s;
 
 // !!! if this is changed, it must be changed in asm_draw.h too !!!
-using refdef_t = struct {
+struct refdef_s {
     vrect_t vrect;  // subwindow in video for refresh
                     // FIXME: not need vrect next field here?
     vec3_t vieworg;
@@ -103,4 +105,7 @@ using refdef_t = struct {
     float fov_x, fov_y;
     int scale;
 };
+
+using refdef_t = refdef_s;
+
 }  // namespace tire
