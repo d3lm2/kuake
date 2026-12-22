@@ -2,14 +2,13 @@ module;
 
 #include <array>
 #include <cstddef>
+#include <cstdio>
 #include <cstring>
 #include <format>
 #include <memory>
 #include <stdexcept>
 #include <string>
 #include <string_view>
-#include <tuple>
-#include <vector>
 
 #include <vulkan/vulkan.h>
 
@@ -31,9 +30,6 @@ namespace tire {
 
 // Quake units to scene units scale, mirrors updatescreen.cpp.
 constexpr auto d_worldScale = float{ 1.0f / 64.0f };
-
-// TODO: Test models anchor, remove!
-constexpr auto d_testRowAnchor = std::array<float, 3>{ 8.5f, 7.5f, 0.52f };
 
 auto loadPalette( const std::shared_ptr<tire::PakCollection>& paks ) -> std::array<std::byte, d_paletteLumpSize> {
     const auto data = paks->getLump( d_paletteLumpPath );
@@ -108,7 +104,7 @@ export struct LevelClient final : Level {
         return _camera;
     }
 
-    auto walk( const VkCommandBuffer cb, float dt ) -> void {
+    auto traverse( const VkCommandBuffer cb, float dt ) -> void {
         const auto [width, height] = Context::instance().currentExtent();
 
         if ( height > 0 ) {
@@ -133,101 +129,6 @@ export struct LevelClient final : Level {
     }
 
 private:
-    // TODO: Load test models, remove!
-    auto attachTestModels() -> void {
-        // Fixed test list for now: mdl entries pulled from the loaded paks.
-        const auto mdlEntries = std::vector<std::string>{ "progs/wizard.mdl", "progs/soldier.mdl", "progs/knight.mdl" };
-
-        // Quake palette from the loaded paks.
-        const auto palette = loadPalette( _paks );
-
-        const auto skinLayout = _pipelineMdl->pipelineSescSetsLayout()[0];
-
-        auto sg = std::make_shared<StateGroup>( _pipelineMdl );
-
-        constexpr float gap{ 0.25f };
-
-        float xCursor{};
-
-        std::vector<float> positions{};
-        std::vector<float> scales{};
-        std::vector<std::shared_ptr<TransformGroup>> groups{};
-
-        for ( const auto& entry : mdlEntries ) {
-            auto data = _paks->getLump( entry );
-
-            if ( !data.has_value() ) {
-                throw std::runtime_error( std::format( "mdl: entry {} not found in loaded paks", entry ) );
-            }
-
-            auto mdl = std::make_shared<Mdl>( std::move( *data ) );
-
-            auto drawable = std::make_shared<MdlDrawable>( mdl, palette, skinLayout );
-
-            const auto radius = mdl->header()._boundingRadius;
-
-            // Normalize to ~unit size so the row matches the server world
-            // scale: the default camera starts at the spawn eye (0, -0.08,
-            // 0.34) with azimuth 90 and elevation 0, looking along the row.
-            auto scale = 1.0f;
-
-            if ( radius > 0.0f ) {
-                scale = 1.0f / radius;
-            }
-
-            auto tg = std::make_shared<TransformGroup>();
-            tg->attach( drawable );
-
-            positions.push_back( xCursor );
-            xCursor += 1.0f * radius * scale + gap;
-
-            scales.push_back( scale );
-            groups.push_back( std::move( tg ) );
-
-            log::info( "mdl: loaded {}, bounding radius {}", entry, radius );
-        }
-
-        // Center the row on the test anchor: alongside the player spawn
-        // spot, models float at the spawn origin height.
-        const auto anchor = algebra::vector3f{ d_testRowAnchor };
-
-        const auto shift = -( positions.front() + positions.back() ) * 0.5f;
-
-        for ( size_t i{ 0 }; i < groups.size(); ++i ) {
-            const auto x = anchor.x() + positions[i] + shift;
-
-            groups[i]->setMatrix( algebra::translate( x, anchor.y(), anchor.z() ) *
-                                  algebra::scale( scales[i], scales[i], scales[i] ) );
-
-            sg->attach( groups[i] );
-        }
-
-        // Omni lights above and around the model row so the per-pixel forward
-        // lighting in the mdl shaders has something to work with.
-        const auto lights = std::vector<std::tuple<algebra::vector3f, algebra::vector3f, float, float>>{
-            { algebra::vector3f{ -1.5f, 2.0f, 1.0f }, algebra::vector3f{ 1.0f, 1.0f, 1.0f }, 3.0f, 16.0f },
-            { algebra::vector3f{ 3.0f, 2.0f, 0.0f }, algebra::vector3f{ 1.0f, 1.0f, 1.0f }, 3.0f, 16.0f },
-            { algebra::vector3f{ 0.0f, 1.0f, 2.5f }, algebra::vector3f{ 1.0f, 1.0f, 1.0f }, 3.0f, 16.0f },
-        };
-
-        for ( auto [offset, color, intensity, radius] : lights ) {
-            auto light = std::make_shared<OmniLight>();
-            light->setColor( color );
-            light->setIntensity( intensity );
-            light->setRadius( radius );
-
-            auto lightPos = anchor + offset;
-
-            auto tg = std::make_shared<TransformGroup>();
-            tg->setMatrix( algebra::translate( lightPos ) );
-
-            tg->attach( light );
-            sg->attach( tg );
-        }
-
-        _levelGraph->attachStateGroup( sg );
-    }
-
     auto buildLevelGraph() -> void {
         //
         // Quake palette from the loaded paks.
@@ -258,8 +159,65 @@ private:
 
         _levelGraph = std::move( locale );
 
-        // TODO: remove.
-        attachTestModels();
+        const auto skinLayout = _pipelineMdl->pipelineSescSetsLayout()[0];
+
+        auto mdlSg = std::make_shared<StateGroup>( _pipelineMdl );
+
+        for ( const auto& entity : _level->entities() ) {
+            const auto classname = entity.getValue( "classname" );
+
+            if ( !classname.has_value() ) {
+                continue;
+            }
+
+            auto entry = std::string{};
+
+            if ( classname.value() == "monster_army" ) {
+                entry = "progs/soldier.mdl";
+            }
+
+            if ( classname.value() == "monster_dog" ) {
+                entry = "progs/dog.mdl";
+            }
+
+            if ( entry.empty() ) {
+                continue;
+            }
+
+            const auto originText = entity.getValue( "origin" );
+
+            if ( !originText.has_value() ) {
+                log::warning( "mdl: {} is missing its origin", classname.value() );
+                continue;
+            }
+
+            auto origin = algebra::vector3f{};
+
+            if ( std::sscanf( originText.value().c_str(), "%f %f %f", &origin[0], &origin[1], &origin[2] ) != 3 ) {
+                log::warning( "mdl: {} has a malformed origin", classname.value() );
+                continue;
+            }
+
+            auto data = _paks->getLump( entry );
+
+            if ( !data.has_value() ) {
+                throw std::runtime_error( std::format( "mdl: entry {} not found in loaded paks", entry ) );
+            }
+
+            auto mdl = std::make_shared<Mdl>( std::move( *data ) );
+
+            auto drawable = std::make_shared<MdlDrawable>( mdl, palette, skinLayout );
+
+            auto tg = std::make_shared<TransformGroup>();
+            tg->attach( drawable );
+            tg->setMatrix(
+                algebra::translate( origin.x() * d_worldScale, origin.y() * d_worldScale, origin.z() * d_worldScale ) *
+                algebra::scale( d_worldScale, d_worldScale, d_worldScale ) );
+
+            mdlSg->attach( tg );
+        }
+
+        _levelGraph->attachStateGroup( mdlSg );
     }
 
 private:

@@ -99,7 +99,7 @@ auto KuakeClient::updateScreen() -> void {
 
         renderScope.begin();
 
-        _level->walk( renderScope.buffer(), timeHandle.frameTime() );
+        _level->traverse( renderScope.buffer(), timeHandle.frameTime() );
 
         _console->drawCmd( renderScope.buffer(), pv_currentFrame );
 

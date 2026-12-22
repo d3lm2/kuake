@@ -36,7 +36,7 @@ export constexpr auto d_buttonJump = uint8_t{ 2 };
 
 // Default map entry loaded from the paks by the server and the client
 // test scene.
-export constexpr auto d_defaultMap = std::string_view{ "maps/e1m1.bsp" };
+export constexpr auto d_defaultMap = std::string_view{ "maps/e1m2.bsp" };
 
 export struct MoveIntentSct {
     bool _forward{ false };
