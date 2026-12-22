@@ -206,6 +206,7 @@ private:
     // One texture per miptex slot, nullptr marks a missing or empty slot
     // whose descriptor aliases the fallback texture view.
     std::vector<std::unique_ptr<BspTextureImage>> _baseTextures{};
+
     std::unique_ptr<TextureImage> _fallbackTexture{};
 
     std::unique_ptr<TextureImage> _lightmapTexture{};

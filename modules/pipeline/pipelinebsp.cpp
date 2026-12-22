@@ -109,8 +109,7 @@ export struct PipelineBsp final : Pipeline {
         };
 
         const auto attributeDescriptions = std::array<VkVertexInputAttributeDescription, 5>{
-            positionAttribute, normalAttribute, texCoordAttribute, lmTexCoordAttribute, texIndexAttribute
-        };
+            positionAttribute, normalAttribute, texCoordAttribute, lmTexCoordAttribute, texIndexAttribute };
 
         const auto vertexInput = VkPipelineVertexInputStateCreateInfo{
             //
@@ -251,9 +250,8 @@ export struct PipelineBsp final : Pipeline {
 
         // Only the bindless array is partially bound, the unwritten tail slots
         // are never dynamically sampled.
-        const auto bindingFlags = std::array<VkDescriptorBindingFlags, 2>{
-            VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT, 0
-        };
+        const auto bindingFlags =
+            std::array<VkDescriptorBindingFlags, 2>{ VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT, 0 };
 
         const auto bindingFlagsInfo = VkDescriptorSetLayoutBindingFlagsCreateInfo{
             //
@@ -265,11 +263,8 @@ export struct PipelineBsp final : Pipeline {
 
         const auto textureDescSetCreateInfo = VkDescriptorSetLayoutCreateInfo{
             //
-            .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
-            .pNext = &bindingFlagsInfo,
-            .flags = 0,
-            .bindingCount = static_cast<uint32_t>( bindings.size() ),
-            .pBindings = bindings.data(),
+            .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO, .pNext = &bindingFlagsInfo,   .flags = 0,
+            .bindingCount = static_cast<uint32_t>( bindings.size() ),     .pBindings = bindings.data(),
         };
 
         if ( const auto err = vkCreateDescriptorSetLayout( Context::instance().device(), &textureDescSetCreateInfo,
@@ -341,7 +336,7 @@ export struct PipelineBsp final : Pipeline {
         }
     }
 
-    [[nodiscard]] auto pipelineSescSetsLayout() const -> std::array<VkDescriptorSetLayout, 1> {
+    [[nodiscard]] auto descSetsLayout() const -> std::array<VkDescriptorSetLayout, 1> {
         //
         return { _textureDescSetLayout };
     }

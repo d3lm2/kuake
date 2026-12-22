@@ -58,7 +58,8 @@ export struct LevelClient final : Level {
     LevelClient() = delete;
 
     LevelClient( std::shared_ptr<tire::PakCollection> paks )
-        : Level{ std::move( paks ) } {
+        : Level{ std::move( paks ) }
+        , _levelGraph{ std::make_shared<Locale>() } {
         //
         {
             auto program = tire::Program{ tire::TextProgramSource( "mdl" ) };
@@ -132,92 +133,95 @@ private:
     auto buildLevelGraph() -> void {
         //
         // Quake palette from the loaded paks.
+
         const auto palette = loadPalette( _paks );
 
-        const auto setLayout = _pipelineBsp->pipelineSescSetsLayout()[0];
+        const auto setLayout = _pipelineBsp->descSetsLayout()[0];
 
-        auto sg = std::make_shared<StateGroup>( _pipelineBsp );
+        // Attach BSP models nodes.
+        {
+            auto bspSg = std::make_shared<StateGroup>( _pipelineBsp );
 
-        auto resources = std::make_shared<BrushRenderResources>( _level.get(), palette, setLayout );
+            auto resources = std::make_shared<BrushRenderResources>( _level.get(), palette, setLayout );
 
-        const auto models = _level->models();
+            const auto models = _level->models();
 
-        for ( const auto& model : models ) {
-            auto drawable = std::make_shared<BrushDrawable>( resources, _level->faceGeometry( model ) );
+            for ( const auto& model : models ) {
+                auto drawable = std::make_shared<BrushDrawable>( resources, _level->faceGeometry( model ) );
 
-            auto tg = std::make_shared<TransformGroup>();
-            tg->attach( drawable );
-            tg->setMatrix( algebra::translate( 0.0f, 0.0f, 0.0f ) *
-                           algebra::scale( d_worldScale, d_worldScale, d_worldScale ) );
+                auto tg = std::make_shared<TransformGroup>();
+                tg->attach( drawable );
+                tg->setMatrix( algebra::translate( 0.0f, 0.0f, 0.0f ) *
+                               algebra::scale( d_worldScale, d_worldScale, d_worldScale ) );
 
-            sg->attach( tg );
+                bspSg->attach( tg );
+            }
+
+            _levelGraph->attachStateGroup( bspSg );
         }
 
-        auto locale = std::make_shared<Locale>();
+        // Attach MDL models nodes.
+        {
+            const auto skinLayout = _pipelineMdl->descSetsLayout()[0];
 
-        locale->attachStateGroup( sg );
+            auto mdlSg = std::make_shared<StateGroup>( _pipelineMdl );
 
-        _levelGraph = std::move( locale );
+            for ( const auto& entity : _level->entities() ) {
+                const auto classname = entity.getValue( "classname" );
 
-        const auto skinLayout = _pipelineMdl->pipelineSescSetsLayout()[0];
+                if ( !classname.has_value() ) {
+                    continue;
+                }
 
-        auto mdlSg = std::make_shared<StateGroup>( _pipelineMdl );
+                auto entry = std::string{};
 
-        for ( const auto& entity : _level->entities() ) {
-            const auto classname = entity.getValue( "classname" );
+                if ( classname.value() == "monster_army" ) {
+                    entry = "progs/soldier.mdl";
+                }
 
-            if ( !classname.has_value() ) {
-                continue;
+                if ( classname.value() == "monster_dog" ) {
+                    entry = "progs/dog.mdl";
+                }
+
+                if ( entry.empty() ) {
+                    continue;
+                }
+
+                const auto originText = entity.getValue( "origin" );
+
+                if ( !originText.has_value() ) {
+                    log::warning( "mdl: {} is missing its origin", classname.value() );
+                    continue;
+                }
+
+                auto origin = algebra::vector3f{};
+
+                if ( std::sscanf( originText.value().c_str(), "%f %f %f", &origin[0], &origin[1], &origin[2] ) != 3 ) {
+                    log::warning( "mdl: {} has a malformed origin", classname.value() );
+                    continue;
+                }
+
+                auto data = _paks->getLump( entry );
+
+                if ( !data.has_value() ) {
+                    throw std::runtime_error( std::format( "mdl: entry {} not found in loaded paks", entry ) );
+                }
+
+                auto mdl = std::make_shared<Mdl>( std::move( *data ) );
+
+                auto drawable = std::make_shared<MdlDrawable>( mdl, palette, skinLayout );
+
+                auto tg = std::make_shared<TransformGroup>();
+                tg->attach( drawable );
+                tg->setMatrix( algebra::translate( origin.x() * d_worldScale, origin.y() * d_worldScale,
+                                                   origin.z() * d_worldScale ) *
+                               algebra::scale( d_worldScale, d_worldScale, d_worldScale ) );
+
+                mdlSg->attach( tg );
             }
 
-            auto entry = std::string{};
-
-            if ( classname.value() == "monster_army" ) {
-                entry = "progs/soldier.mdl";
-            }
-
-            if ( classname.value() == "monster_dog" ) {
-                entry = "progs/dog.mdl";
-            }
-
-            if ( entry.empty() ) {
-                continue;
-            }
-
-            const auto originText = entity.getValue( "origin" );
-
-            if ( !originText.has_value() ) {
-                log::warning( "mdl: {} is missing its origin", classname.value() );
-                continue;
-            }
-
-            auto origin = algebra::vector3f{};
-
-            if ( std::sscanf( originText.value().c_str(), "%f %f %f", &origin[0], &origin[1], &origin[2] ) != 3 ) {
-                log::warning( "mdl: {} has a malformed origin", classname.value() );
-                continue;
-            }
-
-            auto data = _paks->getLump( entry );
-
-            if ( !data.has_value() ) {
-                throw std::runtime_error( std::format( "mdl: entry {} not found in loaded paks", entry ) );
-            }
-
-            auto mdl = std::make_shared<Mdl>( std::move( *data ) );
-
-            auto drawable = std::make_shared<MdlDrawable>( mdl, palette, skinLayout );
-
-            auto tg = std::make_shared<TransformGroup>();
-            tg->attach( drawable );
-            tg->setMatrix(
-                algebra::translate( origin.x() * d_worldScale, origin.y() * d_worldScale, origin.z() * d_worldScale ) *
-                algebra::scale( d_worldScale, d_worldScale, d_worldScale ) );
-
-            mdlSg->attach( tg );
+            _levelGraph->attachStateGroup( mdlSg );
         }
-
-        _levelGraph->attachStateGroup( mdlSg );
     }
 
 private:

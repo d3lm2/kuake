@@ -17,7 +17,9 @@ layout( location = 2 ) in vec2 vTexCoord;
 layout( location = 0 ) out vec4 FragColor;
 
 void main() {
-    float ambient = 0.08;
+    // NOTE: normalize it to game value after all
+    float ambient = 0.58;
+    
     vec3 n        = normalize( worldNrm );
     vec3 sum      = vec3( 0.0, 0.0, 0.0 );
 

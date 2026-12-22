@@ -1,6 +1,6 @@
 module;
 
-#include <memory>
+#include <string_view>
 
 #include <vulkan/vulkan.h>
 #include <vulkan/vulkan_core.h>

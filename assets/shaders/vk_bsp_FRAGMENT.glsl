@@ -11,8 +11,9 @@ layout( location = 2 ) in flat uint vTexIndex;
 layout( location = 0 ) out vec4 FragColor;
 
 void main() {
-    // TODO: Remove, just for tests.
-    vec4 brighter = vec4(2.4, 2.4, 2.4, 1.0);
+    // NOTE: normalize it to game value after all
+    float ambient = 5.0f;
+    vec4 brighter = vec4(ambient, ambient, ambient, 1.0);
 
     FragColor = texture( baseTextures[nonuniformEXT( vTexIndex )], vTexCoord ) * texture( lightmapTexture, vLmTexCoord ) * brighter;
 }

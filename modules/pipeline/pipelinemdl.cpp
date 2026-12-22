@@ -329,7 +329,7 @@ export struct PipelineMdl final : Pipeline {
         initLightsDescriptorSet();
     }
 
-    [[nodiscard]] auto pipelineSescSetsLayout() const -> std::array<VkDescriptorSetLayout, 1> {
+    [[nodiscard]] auto descSetsLayout() const -> std::array<VkDescriptorSetLayout, 1> {
         //
         return { _textureDescSetLayout };
     }

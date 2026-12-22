@@ -87,6 +87,7 @@ Follow it and all will be ok.
 - Use most verbose switch statement syntax, all case branches must brace enclosed and content either brak or return.  
   
 - Comment line always starts with uppercase character and have trailing dot.  
+- Do not start comment message with "source" prefix, such as `mdl: some mdl error`. Just strait message text.  
   
 - Define module partition (exported module ) level constants as `constexpr auto d_{someName} = type{initializer};`. Prefix `d_` is refer to `#define`.  
   
