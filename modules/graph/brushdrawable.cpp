@@ -3,6 +3,7 @@ module;
 #include <array>
 #include <cstddef>
 #include <memory>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -24,13 +25,12 @@ namespace tire {
 constexpr auto d_defaultBrushDrawableTexIndex = size_t{ 1 };
 
 // ============================================================================
-// ============================== BrushDrawable ===============================
+// ========================= BrushRenderResources =============================
 // ============================================================================
 
-// NOLINTNEXTLINE(cppcoreguidelines-virtual-class-destructor)
-export struct BrushDrawable final : public Leaf {
+export struct BrushRenderResources final {
 public:
-    BrushDrawable( const Bsp* bsp, const std::array<std::byte, 768>& palette, VkDescriptorSetLayout setLayout ) {
+    BrushRenderResources( const Bsp* bsp, const std::array<std::byte, 768>& palette, VkDescriptorSetLayout setLayout ) {
         auto atlas = bsp->lightmapAtlas();
 
         // Shared magenta fallback for missing or empty miptex slots, every
@@ -58,35 +58,21 @@ public:
 
         _lightmapTexture = std::make_unique<TextureImage>( atlasImage );
 
-        _buffer = std::make_unique<BspBuffer>( bsp->faceGeometry() );
-
         initSamplers();
         initDescriptorSet( setLayout );
     }
 
-    BrushDrawable( const BrushDrawable& other ) = delete;
-    BrushDrawable( BrushDrawable&& other ) = delete;
+    BrushRenderResources( const BrushRenderResources& other ) = delete;
+    BrushRenderResources( BrushRenderResources&& other ) = delete;
 
-    auto operator=( const BrushDrawable& other ) -> BrushDrawable& = delete;
-    auto operator=( BrushDrawable&& other ) -> BrushDrawable& = delete;
+    auto operator=( const BrushRenderResources& other ) -> BrushRenderResources& = delete;
+    auto operator=( BrushRenderResources&& other ) -> BrushRenderResources& = delete;
 
-    ~BrushDrawable() override {
+    ~BrushRenderResources() {
         auto device = Context::instance().device();
 
         vkDestroySampler( device, _lightmapSampler, nullptr );
         vkDestroySampler( device, _baseSampler, nullptr );
-    }
-
-    auto accept( Visitor& visitor ) -> void override {
-        //
-        visitor.apply( static_cast<Leaf&>( *this ) );
-    }
-
-    // Records the vertex-bind + draw commands for the whole expanded map
-    // geometry.
-    auto draw( const VkCommandBuffer cb ) -> void {
-        //
-        _buffer->recordDrawCmd( cb );
     }
 
     [[nodiscard]] auto descriptorSet() const -> VkDescriptorSet {
@@ -217,8 +203,6 @@ private:
     }
 
 private:
-    std::unique_ptr<BspBuffer> _buffer{};
-
     // One texture per miptex slot, nullptr marks a missing or empty slot
     // whose descriptor aliases the fallback texture view.
     std::vector<std::unique_ptr<BspTextureImage>> _baseTextures{};
@@ -230,6 +214,45 @@ private:
     VkSampler _lightmapSampler{ VK_NULL_HANDLE };
 
     VkDescriptorSet _descSet{ VK_NULL_HANDLE };
+};
+
+// ============================================================================
+// ============================== BrushDrawable ===============================
+// ============================================================================
+
+// NOLINTNEXTLINE(cppcoreguidelines-virtual-class-destructor)
+export struct BrushDrawable final : public Leaf {
+public:
+    BrushDrawable( std::shared_ptr<BrushRenderResources> resources, std::span<const BspFaceGeometry> geometry )
+        : _resources{ std::move( resources ) }
+        , _buffer{ std::make_unique<BspBuffer>( geometry ) } {}
+
+    BrushDrawable( const BrushDrawable& other ) = delete;
+    BrushDrawable( BrushDrawable&& other ) = delete;
+
+    auto operator=( const BrushDrawable& other ) -> BrushDrawable& = delete;
+    auto operator=( BrushDrawable&& other ) -> BrushDrawable& = delete;
+
+    ~BrushDrawable() override = default;
+
+    auto accept( Visitor& visitor ) -> void override {
+        //
+        visitor.apply( static_cast<Leaf&>( *this ) );
+    }
+
+    auto draw( const VkCommandBuffer cb ) -> void {
+        //
+        _buffer->recordDrawCmd( cb );
+    }
+
+    [[nodiscard]] auto descriptorSet() const -> VkDescriptorSet {
+        //
+        return _resources->descriptorSet();
+    }
+
+private:
+    std::shared_ptr<BrushRenderResources> _resources{};
+    std::unique_ptr<BspBuffer> _buffer{};
 };
 
 }  // namespace tire

@@ -237,14 +237,20 @@ private:
 
         auto sg = std::make_shared<StateGroup>( _pipelineBsp );
 
-        auto drawable = std::make_shared<BrushDrawable>( _level.get(), palette, setLayout );
+        auto resources = std::make_shared<BrushRenderResources>( _level.get(), palette, setLayout );
 
-        auto tg = std::make_shared<TransformGroup>();
-        tg->attach( drawable );
-        tg->setMatrix( algebra::translate( 0.0f, 0.0f, 0.0f ) *
-                       algebra::scale( d_worldScale, d_worldScale, d_worldScale ) );
+        const auto models = _level->models();
 
-        sg->attach( tg );
+        for ( const auto& model : models ) {
+            auto drawable = std::make_shared<BrushDrawable>( resources, _level->faceGeometry( model ) );
+
+            auto tg = std::make_shared<TransformGroup>();
+            tg->attach( drawable );
+            tg->setMatrix( algebra::translate( 0.0f, 0.0f, 0.0f ) *
+                           algebra::scale( d_worldScale, d_worldScale, d_worldScale ) );
+
+            sg->attach( tg );
+        }
 
         auto locale = std::make_shared<Locale>();
 

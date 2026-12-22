@@ -10,6 +10,7 @@ module;
 #include <expected>
 #include <limits>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -203,6 +204,14 @@ public:
     auto faceGeometry() const -> std::vector<BspFaceGeometry> {
         //
         return _faceGeometry;
+    }
+
+    [[nodiscard]]
+    auto faceGeometry( const BspModel& model ) const -> std::span<const BspFaceGeometry> {
+        const auto firstFace = static_cast<size_t>( model._firstFace );
+        const auto numFaces = static_cast<size_t>( model._numFaces );
+
+        return std::span<const BspFaceGeometry>{ _faceGeometry }.subspan( firstFace, numFaces );
     }
 
     [[nodiscard]]
@@ -478,6 +487,19 @@ private:
         }
 
         _models = std::move( models.value() );
+
+        for ( const auto& model : _models ) {
+            if ( ( model._firstFace < 0 ) || ( model._numFaces < 0 ) ) {
+                return std::unexpected( BspParseError::BAD_REFERENCE );
+            }
+
+            const auto firstFace = static_cast<size_t>( model._firstFace );
+            const auto numFaces = static_cast<size_t>( model._numFaces );
+
+            if ( ( firstFace > _faces.size() ) || ( numFaces > ( _faces.size() - firstFace ) ) ) {
+                return std::unexpected( BspParseError::BAD_REFERENCE );
+            }
+        }
 
         // A map without any model carries no collision at all.
         // PARANOID

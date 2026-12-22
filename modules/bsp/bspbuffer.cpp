@@ -5,6 +5,7 @@ module;
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -29,13 +30,13 @@ constexpr auto d_bspVertexFloats = size_t{ 11 };
 // ============================== BspBuffer ===================================
 // ============================================================================
 
-// Vulkan vertex buffer for a parsed Quake 1 BSP map.
+// Vulkan vertex buffer for a parsed Quake 1 BSP model.
 //
-// All renderable faces are stored in ONE device-local buffer as an
-// expanded (non-indexed) triangle-list vertex stream, uploaded once
-// at construction.
+// All renderable faces in the supplied range are stored in one device-local
+// buffer as an expanded (non-indexed) triangle-list vertex stream, uploaded
+// once at construction.
 //
-// The input is the processed face geometry of Bsp::faceGeometry().
+// The input is a processed face geometry range from Bsp::faceGeometry().
 // Flat triangle lists, three consecutive vertices per triangle, with
 // lightmap coordinates already baked into each vertex.
 // Faces skipped by the parser contribute nothing.
@@ -45,7 +46,7 @@ constexpr auto d_bspVertexFloats = size_t{ 11 };
 // pos3 + normal3 + uv2 + lmuv2 + texidx (44 bytes, the texidx tail is a raw
 // R32_UINT texture index bit-cast into the float stream).
 export struct BspBuffer final {
-    explicit BspBuffer( const std::vector<BspFaceGeometry>& geometry ) {
+    explicit BspBuffer( std::span<const BspFaceGeometry> geometry ) {
         auto vertexCount = size_t{ 0 };
 
         for ( const auto& face : geometry ) {
@@ -76,6 +77,10 @@ export struct BspBuffer final {
         }
 
         _vertexCount = static_cast<uint32_t>( vertexCount );
+
+        if ( _vertexCount == 0 ) {
+            return;
+        }
 
         upload( vertices );
     }
@@ -110,6 +115,10 @@ export struct BspBuffer final {
     };
 
     auto recordDrawCmd( const VkCommandBuffer cb ) -> void {
+        if ( _vertexCount == 0 ) {
+            return;
+        }
+
         const auto buffers = std::array<VkBuffer, 1>{ _deviceBuffer };
         const auto offsets = std::array<VkDeviceSize, 1>{ 0 };
 
