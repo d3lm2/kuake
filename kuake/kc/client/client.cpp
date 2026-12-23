@@ -66,7 +66,7 @@ export struct KuakeClient final
         // Init commands.
         //
         // Add `quit`
-        tire::EngControl::addCommand( "quit", [this]( const tire::CmdArgs& args ) -> void {
+        tire::EngineControl::addCommand( "quit", [this]( const tire::CmdArgs& args ) -> void {
             //
             std::println( "Quit request..." );
             _isRun = false;
@@ -76,7 +76,7 @@ export struct KuakeClient final
         //
         // List loaded pak files.
         // call: $ paklist {_noargs_}
-        tire::EngControl::addCommand( "paklist", [this]( const tire::CmdArgs& args ) -> void {
+        tire::EngineControl::addCommand( "paklist", [this]( const tire::CmdArgs& args ) -> void {
             for ( const auto& pak : _paks->paks() ) {
                 std::println( "pak: {} ({} entries)", pak->path().stem().string(), pak->entries().size() );
             }
@@ -84,7 +84,7 @@ export struct KuakeClient final
 
         // Add `con_clear`
         //
-        tire::EngControl::addCommand( "con_clear", [this]( const tire::CmdArgs& args ) -> void {
+        tire::EngineControl::addCommand( "con_clear", [this]( const tire::CmdArgs& args ) -> void {
             //
             _console->clearBacklog();
             std::println( "Console backlog cleared." );
@@ -94,7 +94,7 @@ export struct KuakeClient final
         //
         // List pak entries of particular pak file.
         // call: $ listpakentries {pakname}
-        tire::EngControl::addCommand( "listpakentries", [this]( const tire::CmdArgs& args ) -> void {
+        tire::EngineControl::addCommand( "listpakentries", [this]( const tire::CmdArgs& args ) -> void {
             if ( args.argc() < 2 ) {
                 tire::log::warning( "listpakentries usage: listpakentries <pakname>" );
 

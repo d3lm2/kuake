@@ -27,7 +27,7 @@ auto main( int argc, char** argv ) -> int {
 
             tire::Scheduler::init();
 
-            tire::EngControl::init();
+            tire::EngineControl::init();
         } catch ( const std::exception& e ) {
             std::println( "Exception durning singletons initialization:\n{}!", e.what() );
             return 1;
@@ -86,7 +86,7 @@ auto main( int argc, char** argv ) -> int {
     //
     // Obtain a pak path.
     const auto pakPath = cmdOpt->pakPath();
-    auto idPath = tire::EngControl::basePath() / "id1";
+    auto idPath = tire::EngineControl::basePath() / "id1";
     if ( pakPath.has_value() ) {
         idPath = std::filesystem::path{ pakPath.value() };
     }

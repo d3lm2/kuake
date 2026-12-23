@@ -593,7 +593,7 @@ public:
     }
 
     auto cvarValue( std::string_view name ) const -> float {
-        const auto* cvar = EngControl::cvar()->findVar( name );
+        const auto* cvar = EngineControl::cvar()->findVar( name );
         if ( cvar == nullptr ) {
             return 0.0f;
         }
@@ -602,7 +602,7 @@ public:
     }
 
     auto setCvar( std::string_view name, std::string_view value ) -> ResultCodesEnum {
-        EngControl::cvar()->set( name, value );
+        EngineControl::cvar()->set( name, value );
         return ResultCodesEnum::QCVM_OK;
     }
 
@@ -753,17 +753,17 @@ private:
     }
 
     auto registerCvars() -> void {
-        EngControl::create( "skill", "1" );
-        EngControl::create( "deathmatch", "0" );
-        EngControl::create( "coop", "0" );
-        EngControl::create( "teamplay", "0" );
-        EngControl::create( "timelimit", "0" );
-        EngControl::create( "fraglimit", "0" );
-        EngControl::create( "pausable", "1" );
-        EngControl::create( "samelevel", "0" );
-        EngControl::create( "noexit", "0" );
-        EngControl::cvar()->set( "deathmatch", "0" );
-        EngControl::cvar()->set( "coop", "0" );
+        EngineControl::create( "skill", "1" );
+        EngineControl::create( "deathmatch", "0" );
+        EngineControl::create( "coop", "0" );
+        EngineControl::create( "teamplay", "0" );
+        EngineControl::create( "timelimit", "0" );
+        EngineControl::create( "fraglimit", "0" );
+        EngineControl::create( "pausable", "1" );
+        EngineControl::create( "samelevel", "0" );
+        EngineControl::create( "noexit", "0" );
+        EngineControl::cvar()->set( "deathmatch", "0" );
+        EngineControl::cvar()->set( "coop", "0" );
     }
 
     auto copySpawnParmsToGlobals() -> void {

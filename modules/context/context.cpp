@@ -300,7 +300,7 @@ private:
         makeSwapchain();
         makeFrames();
 
-        // const auto colorString = tire::EngControl::cvar()->string( "vid_background_color" );
+        // const auto colorString = tire::EngineControl::cvar()->string( "vid_background_color" );
         // const auto backgroundColor = Colorf( colorString );
     }
 #elifdef SURFACE_WAYLAND

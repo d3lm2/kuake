@@ -21,7 +21,7 @@ export struct TextProgramSource final : ProgramSource {
 public:
     TextProgramSource( std::string programName )
         : ProgramSource{ programName } {
-        const auto basePath = EngControl::basePath();
+        const auto basePath = EngineControl::basePath();
         const auto spirvPath = basePath / "assets" / "shaders";
 
         const auto glslShadersList = listDirectory( spirvPath, programName, ".glsl" );

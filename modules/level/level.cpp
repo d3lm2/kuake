@@ -71,6 +71,7 @@ protected:
         }
     }
 
+protected:
     // This session pak files, where all resources placed.
     std::shared_ptr<tire::PakCollection> _paks{};
 
@@ -80,7 +81,7 @@ protected:
 private:
     auto registerCommands() -> void {
         // call: $ map {map name}
-        tire::EngControl::addCommand( "map", [this]( const tire::CmdArgs& args ) -> void {
+        tire::EngineControl::addCommand( "map", [this]( const tire::CmdArgs& args ) -> void {
             //
         } );
     }

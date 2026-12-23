@@ -16,7 +16,7 @@ export module engcontrol : cmd;
 namespace tire {
 
 // View over the tokenized command line. Valid only during the callback
-// invocation, dispatch is synchronous while EngControl's token storage is
+// invocation, dispatch is synchronous while EngineControl's token storage is
 // alive, so callbacks must not store the span, copy tokens into std::string
 // if retention is needed. Kept as an aggregate, all five special members are
 // implicitly defaulted.
@@ -28,7 +28,7 @@ export struct CmdArgs {
     }
 
     // Returns an empty string_view for an out of range index, parity with
-    // EngControl::argv.
+    // EngineControl::argv.
     [[nodiscard]]
     auto argv( size_t index ) const -> std::string_view {
         if ( index >= _argv.size() ) {
@@ -46,7 +46,7 @@ export struct CmdArgs {
 
     size_t _argc{};
 
-    // View into EngControl's token vector.
+    // View into EngineControl's token vector.
     std::span<const std::string> _argv{};
 
     std::string_view _args{};

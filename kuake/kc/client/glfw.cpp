@@ -388,12 +388,12 @@ auto KuakeClient::initWindowAndContext() -> void {
     glfwWindowHint( GLFW_CLIENT_API, GLFW_NO_API );
     glfwWindowHint( GLFW_RESIZABLE, GLFW_FALSE );
 
-    const auto width = tire::EngControl::cvar()->_vid_config_x.asInteger();
-    const auto height = tire::EngControl::cvar()->_vid_config_y.asInteger();
-    const auto posx = tire::EngControl::cvar()->_vid_window_x.asInteger();
-    const auto posy = tire::EngControl::cvar()->_vid_window_y.asInteger();
+    const auto width = tire::EngineControl::cvar()->_vid_config_x.asInteger();
+    const auto height = tire::EngineControl::cvar()->_vid_config_y.asInteger();
+    const auto posx = tire::EngineControl::cvar()->_vid_window_x.asInteger();
+    const auto posy = tire::EngineControl::cvar()->_vid_window_y.asInteger();
 
-    const auto windowTitle = tire::EngControl::cvar()->_application_name._string;
+    const auto windowTitle = tire::EngineControl::cvar()->_application_name._string;
     _window = glfwCreateWindow( width, height, windowTitle.c_str(), nullptr, nullptr );
 
     if ( !_window ) {
@@ -432,7 +432,7 @@ auto KuakeClient::initWindowCallbacks() -> void {
         if ( action == GLFW_PRESS ) {
             switch ( key ) {
                 case GLFW_KEY_ESCAPE: {
-                    tire::EngControl::executeString( "quit quit_pressed", tire::CmdSource::COMMAND );
+                    tire::EngineControl::executeString( "quit quit_pressed", tire::CmdSource::COMMAND );
                     break;
                 }
 

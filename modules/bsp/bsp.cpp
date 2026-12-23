@@ -421,14 +421,12 @@ private:
 
             _nodes = std::move( lump.value() );
 
-            // Every node plane reference must land inside the planes lump.
-            //
             // NOTE: For loop just for checks.
             for ( const auto& node : _nodes ) {
                 // === PARANOID ===
                 assertAndThrow(
                     ( ( node._planeNum >= 0 ) && ( static_cast<size_t>( node._planeNum ) < _planes.size() ) ),
-                    bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+                    "Every node plane reference must land inside the planes lump." );
                 // ================
             }
         }

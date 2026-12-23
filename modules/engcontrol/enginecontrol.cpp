@@ -14,7 +14,7 @@ module;
 #include <string_view>
 #include <vector>
 
-export module engcontrol : engcontrol;
+export module engcontrol : enginecontrol;
 
 import : cvar;
 import : cmd;
@@ -30,14 +30,14 @@ struct ParsedToken {
 };
 
 // ======================================================================================
-// ==================== EngControl ======================================================
+// ==================== EngineControl ======================================================
 // ======================================================================================
 
-export struct EngControl final {
-    EngControl( const EngControl& rhs ) = delete;
-    EngControl( EngControl&& rhs ) = delete;
-    auto operator=( const EngControl& rhs ) -> EngControl& = delete;
-    auto operator=( EngControl&& rhs ) -> EngControl& = delete;
+export struct EngineControl final {
+    EngineControl( const EngineControl& rhs ) = delete;
+    EngineControl( EngineControl&& rhs ) = delete;
+    auto operator=( const EngineControl& rhs ) -> EngineControl& = delete;
+    auto operator=( EngineControl&& rhs ) -> EngineControl& = delete;
 
     static auto init( const std::string& cfgRelPath = "assets/config.cfg" ) -> void {
         if ( _initSuccess ) {
@@ -46,108 +46,108 @@ export struct EngControl final {
         }
 
         std::call_once( _initFlag, [&]() -> void {
-            _instance.store( new EngControl( cfgRelPath ) );
+            _instance.store( new EngineControl( cfgRelPath ) );
             _initSuccess = true;
         } );
     }
 
     [[nodiscard]]
-    static auto ptr() -> EngControl* {
+    static auto ptr() -> EngineControl* {
         const auto ptr = _instance.load();
 
         if ( !ptr ) {
             throw std::runtime_error(
-                "EngControl singleton must be initialized via init() before retrieving a instance." );
+                "EngineControl singleton must be initialized via init() before retrieving a instance." );
         }
 
         return ptr;
     }
 
     [[nodiscard]]
-    static auto instance() -> EngControl& {
-        return *EngControl::ptr();
+    static auto instance() -> EngineControl& {
+        return *EngineControl::ptr();
     }
 
     [[nodiscard]]
     static auto cvar() -> CVarManager* {
         //
-        return EngControl::instance()._cvarm.get();
+        return EngineControl::instance()._cvarm.get();
     }
 
     [[nodiscard]]
     static auto cmd() -> CmdManager* {
-        return EngControl::instance()._cmdm.get();
+        return EngineControl::instance()._cmdm.get();
     }
 
     // Adds command text at the end of the buffer (quake Cbuf_AddText parity).
     static auto addText( std::string_view text ) -> void {
         //
-        EngControl::ptr()->addTextImpl( text );
+        EngineControl::ptr()->addTextImpl( text );
     }
 
     // Adds command text at the front of the buffer with a newline appended
     // (quake Cbuf_InsertText parity).
     static auto insertText( std::string_view text ) -> void {
         //
-        EngControl::ptr()->insertTextImpl( text );
+        EngineControl::ptr()->insertTextImpl( text );
     }
 
     // Drains the command buffer line by line until it is empty or a wait
     // command was hit (quake Cbuf_Execute parity).
     static auto execute() -> void {
         //
-        EngControl::ptr()->executeImpl();
+        EngineControl::ptr()->executeImpl();
     }
 
     // Executes one complete command line with the given source.
     static auto executeString( std::string_view text, CmdSource source ) -> bool {
         //
-        return EngControl::ptr()->executeStringImpl( text, source );
+        return EngineControl::ptr()->executeStringImpl( text, source );
     }
 
     static auto addCommand( std::string_view name, CmdCallbackType cb, CmdSource source = CmdSource::COMMAND )
         -> CmdFunctionSct* {
         //
-        return EngControl::ptr()->addCommandImpl( name, std::move( cb ), source );
+        return EngineControl::ptr()->addCommandImpl( name, std::move( cb ), source );
     }
 
     static auto registerVariable( CVarSct* var ) -> void {
         //
-        EngControl::ptr()->registerVariableImpl( var );
+        EngineControl::ptr()->registerVariableImpl( var );
     }
 
     static auto create( std::string_view name, const char* value ) -> CVarSct* {
         //
-        return EngControl::ptr()->createImpl( name, value );
+        return EngineControl::ptr()->createImpl( name, value );
     }
 
     [[nodiscard]]
     static auto argc() -> size_t {
         //
-        return EngControl::ptr()->_argv.size();
+        return EngineControl::ptr()->_argv.size();
     }
 
     [[nodiscard]]
     static auto argv( size_t index ) -> std::string_view {
-        if ( index >= EngControl::ptr()->_argv.size() ) {
+        if ( index >= EngineControl::ptr()->_argv.size() ) {
             return {};
         }
 
-        return EngControl::ptr()->_argv[index];
+        return EngineControl::ptr()->_argv[index];
     }
 
     [[nodiscard]]
     static auto args() -> std::string_view {
         //
-        return EngControl::ptr()->_args;
+        return EngineControl::ptr()->_args;
     }
 
     // Returns the position (1 to argc-1) in the command's argument list where
     // the given parameter appears, or 0 if not present (quake Cmd_CheckParm).
     [[nodiscard]]
     static auto checkParm( std::string_view parm ) -> size_t {
-        for ( size_t i = 1; i < EngControl::argc(); ++i ) {
-            if ( iequals( parm, EngControl::argv( i ) ) ) {
+        for ( size_t i = 1; i < EngineControl::argc(); ++i ) {
+            if ( iequals( parm, EngineControl::argv( i ) ) ) {
                 return i;
             }
         }
@@ -158,11 +158,11 @@ export struct EngControl final {
     [[nodiscard]]
     static auto basePath() -> std::filesystem::path {
         //
-        return EngControl::instance()._basePath;
+        return EngineControl::instance()._basePath;
     }
 
 private:
-    explicit EngControl( const std::string& cfgRelPath = "assets/config.cfg" )
+    explicit EngineControl( const std::string& cfgRelPath = "assets/config.cfg" )
         : _basePath{ std::filesystem::canonical( "/proc/self/exe" ).parent_path().parent_path() } {
         //
 
@@ -221,7 +221,7 @@ private:
         // TODO: in later add code to create a default config from existing cvars.
     }
 
-    ~EngControl() = default;
+    ~EngineControl() = default;
 
     auto addTextImpl( std::string_view text ) -> void {
         //
@@ -573,7 +573,7 @@ private:
     }
 
 private:
-    inline static std::atomic<EngControl*> _instance{ nullptr };
+    inline static std::atomic<EngineControl*> _instance{ nullptr };
     inline static std::once_flag _initFlag;
     inline static bool _initSuccess{ false };
 

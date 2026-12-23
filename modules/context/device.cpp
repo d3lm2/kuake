@@ -313,7 +313,7 @@ auto VKDevice::createDevice() -> void {
 
     loadBaseExt();
 
-    loadRTExt( EngControl::cvar()->_vk_raytracing.asBoolean() );
+    loadRTExt( EngineControl::cvar()->_vk_raytracing.asBoolean() );
 
     // The base and RT loaders may both list the same extension name, skip
     // duplicates before the name list reaches vkCreateDevice.

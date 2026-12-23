@@ -46,7 +46,7 @@ auto KuakeClient::loop() -> void {
 
         sendKeyEvents();
 
-        tire::EngControl::execute();
+        tire::EngineControl::execute();
 
         const auto newTime = tire::Time::instance().sysDoubleTime();
         const auto frameDt = newTime - oldTime;

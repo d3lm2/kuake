@@ -95,8 +95,8 @@ export struct Console
             _billboardBuffers.emplace_back( d_outputQuadsCount );
         }
 
-        const auto basePath = EngControl::basePath().string();
-        const auto fontFile = EngControl::cvar()->_scr_uifont._string;
+        const auto basePath = EngineControl::basePath().string();
+        const auto fontFile = EngineControl::cvar()->_scr_uifont._string;
 
         try {
             _fontImage = std::make_shared<TextureImage>( Image{ basePath + "/assets/" + fontFile } );
@@ -407,8 +407,8 @@ export struct Console
             line.push_back( c );
         }
 
-        EngControl::addText( line + "\n" );
-        EngControl::execute();
+        EngineControl::addText( line + "\n" );
+        EngineControl::execute();
 
         _consoleBacklog.push_back( line );
 
