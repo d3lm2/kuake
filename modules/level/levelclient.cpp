@@ -14,6 +14,7 @@ module;
 
 export module level : levelclient;
 
+import common;
 import program;
 import pipeline;
 import fileres;

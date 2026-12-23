@@ -722,7 +722,7 @@ private:
 
             // A block wider than the atlas cannot be placed at all, the map
             // data is broken beyond what this renderer accepts.
-            assertAndThrow( ( block._smax > d_bspAtlasWidth ),
+            assertAndThrow( ( block._smax <= d_bspAtlasWidth ),
                             std::format( "Bsp face {} lightmap block width {} exceeds atlas width {}", i, block._smax,
                                          d_bspAtlasWidth ) );
 
@@ -773,7 +773,7 @@ private:
             const auto sampleEnd = static_cast<int64_t>( block._lightOffset ) + sampleCount;
 
             assertAndThrow(
-                ( sampleEnd > static_cast<int64_t>( _lightData.size() ) ),
+                ( sampleEnd <= static_cast<int64_t>( _lightData.size() ) ),
                 std::format( "Bsp face {} lightmap block of {} bytes at offset {} exceeds the lighting lump size {}", i,
                              sampleCount, block._lightOffset, _lightData.size() ) );
 

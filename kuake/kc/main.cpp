@@ -29,7 +29,7 @@ auto main( int argc, char** argv ) -> int {
 
             tire::EngControl::init();
         } catch ( const std::exception& e ) {
-            std::println( "Exception durning singltos initialization:\n{}!", e.what() );
+            std::println( "Exception durning singletons initialization:\n{}!", e.what() );
             return 1;
         }
     }
@@ -62,7 +62,7 @@ auto main( int argc, char** argv ) -> int {
         }
 
     } catch ( const std::exception& e ) {
-        std::println( "Command line parse exception:\n{}!", e.what() );
+        tire::log::error( "Command line parse exception:\n{}!", e.what() );
 
         finalize();
 
@@ -96,7 +96,7 @@ auto main( int argc, char** argv ) -> int {
         try {
             paks = std::make_shared<tire::PakCollection>( idPath );
         } catch ( const std::exception& e ) {
-            std::println( "Pak initialization exception:\n{}!", e.what() );
+            tire::log::error( "Pak initialization exception:\n{}!", e.what() );
             finalize();
             return 1;
         }
@@ -116,7 +116,7 @@ auto main( int argc, char** argv ) -> int {
             // The paks directory is passed quoted.
             serverProcess = std::make_shared<tire::Process>( path.string(), "--pakpath \"" + idPath.string() + "\"" );
         } catch ( const std::exception& e ) {
-            std::println( "Server process start exception:\n{}!", e.what() );
+            tire::log::error( "Server process start exception:\n{}!", e.what() );
             finalize();
             return 1;
         }
@@ -130,7 +130,7 @@ auto main( int argc, char** argv ) -> int {
             // Start main loop.
             client->loop();
         } catch ( const std::exception& e ) {
-            std::println( "Client start exception:\n{}!", e.what() );
+            tire::log::error( "Client start exception:\n{}!", e.what() );
             finalize();
             return 1;
         }

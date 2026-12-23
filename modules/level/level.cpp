@@ -9,6 +9,8 @@ module;
 
 export module level : level;
 
+import common;
+import log;
 import engcontrol;
 import graph;
 import models;
@@ -55,21 +57,30 @@ protected:
     auto loadMapBsp( std::string_view levelName ) -> void {
         auto data = _paks->getLump( levelName );
 
+        // TODO: No such map.
         if ( !data.has_value() ) {
-            throw std::runtime_error( std::format( "level: entry {} not found in loaded paks", levelName ) );
+            throw exception::bad_quake_resource( std::format( "level: entry {} not found in loaded paks", levelName ) );
         }
 
-        _level = std::make_unique<Bsp>( std::move( *data ) );
+        try {
+            _level = std::make_unique<Bsp>( std::move( *data ) );
+        } catch ( const exception::bad_quake_resource& e ) {
+            log::fatal( "bad quake resource exception caught, message:\n{}", e.what() );
+        } catch ( const exception::bad_value& e ) {
+            log::fatal( "bad value exception caught, message:\n{}", e.what() );
+        }
     }
 
+    // This session pak files, where all resources placed.
     std::shared_ptr<tire::PakCollection> _paks{};
+
+    // Active loaded level.
     std::unique_ptr<Bsp> _level{};
 
 private:
     auto registerCommands() -> void {
-        // List pak entries of particular pak file.
-        // call: $ listpakentries {pakname}
-        tire::EngControl::addCommand( "listpakentries", [this]( const tire::CmdArgs& args ) -> void {
+        // call: $ map {map name}
+        tire::EngControl::addCommand( "map", [this]( const tire::CmdArgs& args ) -> void {
             //
         } );
     }
