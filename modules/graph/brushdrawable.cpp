@@ -6,15 +6,16 @@ module;
 #include <span>
 #include <utility>
 #include <vector>
+#include <format>
 
 #include <vulkan/vulkan.h>
 #include <vulkan/vk_enum_string_helper.h>
 
 export module graph : brushdrawable;
 
+import common;
 import context;
 import image;
-import log;
 import vkresources;
 import bsp;
 
@@ -97,9 +98,10 @@ private:
             .maxLod = VK_LOD_CLAMP_NONE,
         };
 
-        if ( const auto err = vkCreateSampler( Context::instance().device(), &baseInfo, nullptr, &_baseSampler );
-             err != VK_SUCCESS ) {
-            log::fatal( "BrushDrawable base sampler creation failed: {}", string_VkResult( err ) );
+        {
+            const auto err = vkCreateSampler( Context::instance().device(), &baseInfo, nullptr, &_baseSampler );
+            assertAndThrow( err == VK_SUCCESS,
+                            std::format( "BrushDrawable base sampler creation failed: {}", string_VkResult( err ) ) );
         }
 
         const auto lightmapInfo = VkSamplerCreateInfo{
@@ -117,10 +119,10 @@ private:
             .maxLod = 0.0f,
         };
 
-        if ( const auto err =
-                 vkCreateSampler( Context::instance().device(), &lightmapInfo, nullptr, &_lightmapSampler );
-             err != VK_SUCCESS ) {
-            log::fatal( "BrushDrawable lightmap sampler creation failed: {}", string_VkResult( err ) );
+        {
+            const auto err = vkCreateSampler( Context::instance().device(), &lightmapInfo, nullptr, &_lightmapSampler );
+            assertAndThrow( err == VK_SUCCESS, std::format( "BrushDrawable lightmap sampler creation failed: {}",
+                                                            string_VkResult( err ) ) );
         }
     }
 
@@ -134,9 +136,10 @@ private:
             .pSetLayouts = &setLayout,
         };
 
-        if ( const auto err = vkAllocateDescriptorSets( Context::instance().device(), &allocInfo, &_descSet );
-             err != VK_SUCCESS ) {
-            log::fatal( "BrushDrawable descriptor set allocation failed: {}", string_VkResult( err ) );
+        {
+            const auto err = vkAllocateDescriptorSets( Context::instance().device(), &allocInfo, &_descSet );
+            assertAndThrow( err == VK_SUCCESS, std::format( "BrushDrawable descriptor set allocation failed: {}",
+                                                            string_VkResult( err ) ) );
         }
 
         const auto lightmapImageInfo = VkDescriptorImageInfo{
