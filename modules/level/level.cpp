@@ -16,6 +16,7 @@ import graph;
 import models;
 import fileres;
 import bsp;
+import gamelib;
 
 namespace tire {
 
@@ -77,6 +78,9 @@ protected:
 
     // Active loaded level.
     std::unique_ptr<Bsp> _level{};
+
+    // Active game state.
+    std::unique_ptr<GameLib> _game{};
 
 private:
     auto registerCommands() -> void {
