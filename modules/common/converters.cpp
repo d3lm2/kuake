@@ -1,5 +1,6 @@
 module;
 
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -9,6 +10,22 @@ module;
 export module common : converters;
 
 namespace tire {
+
+export auto toLittle16( uint16_t n ) -> uint16_t {
+    if constexpr ( std::endian::native == std::endian::big ) {
+        return std::byteswap( n );
+    } else {
+        return n;
+    }
+}
+
+export auto toLittle32( uint32_t n ) -> uint32_t {
+    if constexpr ( std::endian::native == std::endian::big ) {
+        return std::byteswap( n );
+    } else {
+        return n;
+    }
+}
 
 export auto toHexString( uint8_t value ) -> std::string {
     //

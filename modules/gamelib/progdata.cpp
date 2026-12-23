@@ -2,7 +2,6 @@
 module;
 
 #include <algorithm>
-#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -14,6 +13,7 @@ module;
 export module gamelib : progdata;
 
 import common;
+import log;
 
 import : progdefs;
 import : qcvmdef;
@@ -24,22 +24,6 @@ constexpr auto d_progsVersionOld = uint32_t{ 3 };
 constexpr auto d_progsVersionStandard = uint32_t{ 6 };
 constexpr auto d_progsVersionExtended = uint32_t{ 7 };
 constexpr auto d_progsCrc = uint32_t{ 5927 };
-
-auto little16( uint16_t n ) -> uint16_t {
-    if constexpr ( std::endian::native == std::endian::big ) {
-        return std::byteswap( n );
-    } else {
-        return n;
-    }
-}
-
-auto little32( uint32_t n ) -> uint32_t {
-    if constexpr ( std::endian::native == std::endian::big ) {
-        return std::byteswap( n );
-    } else {
-        return n;
-    }
-}
 
 // ============================================================================
 // ============== ProgData ====================================================
@@ -65,46 +49,46 @@ public:
 
         const auto* header = reinterpret_cast<const QCVMHeaderSct*>( _bytes.data() );
 
-        _header._version = little32( header->_version );
-        _header._crc = little32( header->_crc );
-        _header._ofsStatements = little32( header->_ofsStatements );
-        _header._numStatements = little32( header->_numStatements );
-        _header._ofsGlobalVars = little32( header->_ofsGlobalVars );
-        _header._numGlobalVars = little32( header->_numGlobalVars );
-        _header._ofsFieldVars = little32( header->_ofsFieldVars );
-        _header._numFieldVars = little32( header->_numFieldVars );
-        _header._ofsFunctions = little32( header->_ofsFunctions );
-        _header._numFunctions = little32( header->_numFunctions );
-        _header._ofsStrings = little32( header->_ofsStrings );
-        _header._lenStrings = little32( header->_lenStrings );
-        _header._ofsGlobals = little32( header->_ofsGlobals );
-        _header._numGlobals = little32( header->_numGlobals );
-        _header._numEntityFields = little32( header->_numEntityFields );
+        _header._version = toLittle32( header->_version );
+        _header._crc = toLittle32( header->_crc );
+        _header._ofsStatements = toLittle32( header->_ofsStatements );
+        _header._numStatements = toLittle32( header->_numStatements );
+        _header._ofsGlobalVars = toLittle32( header->_ofsGlobalVars );
+        _header._numGlobalVars = toLittle32( header->_numGlobalVars );
+        _header._ofsFieldVars = toLittle32( header->_ofsFieldVars );
+        _header._numFieldVars = toLittle32( header->_numFieldVars );
+        _header._ofsFunctions = toLittle32( header->_ofsFunctions );
+        _header._numFunctions = toLittle32( header->_numFunctions );
+        _header._ofsStrings = toLittle32( header->_ofsStrings );
+        _header._lenStrings = toLittle32( header->_lenStrings );
+        _header._ofsGlobals = toLittle32( header->_ofsGlobals );
+        _header._numGlobals = toLittle32( header->_numGlobals );
+        _header._numEntityFields = toLittle32( header->_numEntityFields );
 
-        assertAndThrow( ( _header._version != d_progsVersionOld ),
-                        std::format( "progs.dat version {} is too old, expected {}", _header._version,
-                                     d_progsVersionStandard ) );
+        log::info( "current prog.dat had {} entity fields.", _header._numEntityFields );
 
-        assertAndThrow( ( _header._version != d_progsVersionExtended ),
-                        std::format( "progs.dat version {} is too new, expected {}", _header._version,
-                                     d_progsVersionStandard ) );
+        assertAndThrow(
+            ( _header._version != d_progsVersionOld ),
+            std::format( "progs.dat version {} is too old, expected {}", _header._version, d_progsVersionStandard ) );
 
-        assertAndThrow( ( _header._version == d_progsVersionStandard ),
-                        std::format( "unsupported progs.dat version {}, expected {}", _header._version,
-                                     d_progsVersionStandard ) );
+        assertAndThrow(
+            ( _header._version != d_progsVersionExtended ),
+            std::format( "progs.dat version {} is too new, expected {}", _header._version, d_progsVersionStandard ) );
+
+        assertAndThrow(
+            ( _header._version == d_progsVersionStandard ),
+            std::format( "unsupported progs.dat version {}, expected {}", _header._version, d_progsVersionStandard ) );
 
         assertAndThrow( ( _header._crc == d_progsCrc ),
                         std::format( "unsupported progs.dat CRC {}, expected {}", _header._crc, d_progsCrc ) );
 
         assertAndThrow( ( _header._numEntityFields != 0 ), "progs.dat declares no entity fields" );
 
-        assertAndThrow(
-            ( static_cast<size_t>( _header._numGlobals ) * sizeof( uint32_t ) >= sizeof( globalvars_t ) ),
-            "progs.dat global variables storage is smaller than globalvars_t" );
+        assertAndThrow( ( static_cast<size_t>( _header._numGlobals ) * sizeof( uint32_t ) >= sizeof( globalvars_t ) ),
+                        "progs.dat global variables storage is smaller than globalvars_t" );
 
-        assertAndThrow(
-            ( static_cast<size_t>( _header._numEntityFields ) * sizeof( uint32_t ) >= sizeof( entvars_t ) ),
-            " progs.dat entity fields storage is smaller than entvars_t" );
+        assertAndThrow( ( static_cast<size_t>( _header._numEntityFields ) * sizeof( uint32_t ) >= sizeof( entvars_t ) ),
+                        " progs.dat entity fields storage is smaller than entvars_t" );
 
         assertAndThrow( ( _header._lenStrings != 0 ), "progs.dat string storage is empty" );
 
@@ -154,46 +138,46 @@ public:
             std::span<QCVMGlobal>{ reinterpret_cast<QCVMGlobal*>( base + _header._ofsGlobals ), _header._numGlobals };
 
         for ( size_t i{}; i < _statements.size(); ++i ) {
-            _statements[i]._opcode = little16( _statements[i]._opcode );
+            _statements[i]._opcode = toLittle16( _statements[i]._opcode );
             _statements[i]._vars[0] =
-                static_cast<int16_t>( little16( static_cast<uint16_t>( _statements[i]._vars[0] ) ) );
+                static_cast<int16_t>( toLittle16( static_cast<uint16_t>( _statements[i]._vars[0] ) ) );
             _statements[i]._vars[1] =
-                static_cast<int16_t>( little16( static_cast<uint16_t>( _statements[i]._vars[1] ) ) );
+                static_cast<int16_t>( toLittle16( static_cast<uint16_t>( _statements[i]._vars[1] ) ) );
             _statements[i]._vars[2] =
-                static_cast<int16_t>( little16( static_cast<uint16_t>( _statements[i]._vars[2] ) ) );
+                static_cast<int16_t>( toLittle16( static_cast<uint16_t>( _statements[i]._vars[2] ) ) );
         }
 
         for ( size_t i{}; i < _functions.size(); ++i ) {
             _functions[i]._firstStatement =
-                static_cast<int32_t>( little32( static_cast<uint32_t>( _functions[i]._firstStatement ) ) );
+                static_cast<int32_t>( toLittle32( static_cast<uint32_t>( _functions[i]._firstStatement ) ) );
             _functions[i]._firstParm =
-                static_cast<int32_t>( little32( static_cast<uint32_t>( _functions[i]._firstParm ) ) );
+                static_cast<int32_t>( toLittle32( static_cast<uint32_t>( _functions[i]._firstParm ) ) );
             _functions[i]._numLocals =
-                static_cast<int32_t>( little32( static_cast<uint32_t>( _functions[i]._numLocals ) ) );
+                static_cast<int32_t>( toLittle32( static_cast<uint32_t>( _functions[i]._numLocals ) ) );
             _functions[i]._profile =
-                static_cast<int32_t>( little32( static_cast<uint32_t>( _functions[i]._profile ) ) );
+                static_cast<int32_t>( toLittle32( static_cast<uint32_t>( _functions[i]._profile ) ) );
             _functions[i]._ofsName =
-                static_cast<int32_t>( little32( static_cast<uint32_t>( _functions[i]._ofsName ) ) );
+                static_cast<int32_t>( toLittle32( static_cast<uint32_t>( _functions[i]._ofsName ) ) );
             _functions[i]._ofsFilename =
-                static_cast<int32_t>( little32( static_cast<uint32_t>( _functions[i]._ofsFilename ) ) );
+                static_cast<int32_t>( toLittle32( static_cast<uint32_t>( _functions[i]._ofsFilename ) ) );
             _functions[i]._numParms =
-                static_cast<int32_t>( little32( static_cast<uint32_t>( _functions[i]._numParms ) ) );
+                static_cast<int32_t>( toLittle32( static_cast<uint32_t>( _functions[i]._numParms ) ) );
         }
 
         for ( size_t i{}; i < _fieldVars.size(); ++i ) {
-            _fieldVars[i]._type = little16( _fieldVars[i]._type );
-            _fieldVars[i]._ofs = little16( _fieldVars[i]._ofs );
-            _fieldVars[i]._name = static_cast<int32_t>( little32( static_cast<uint32_t>( _fieldVars[i]._name ) ) );
+            _fieldVars[i]._type = toLittle16( _fieldVars[i]._type );
+            _fieldVars[i]._ofs = toLittle16( _fieldVars[i]._ofs );
+            _fieldVars[i]._name = static_cast<int32_t>( toLittle32( static_cast<uint32_t>( _fieldVars[i]._name ) ) );
         }
 
         for ( size_t i{}; i < _globalVars.size(); ++i ) {
-            _globalVars[i]._type = little16( _globalVars[i]._type );
-            _globalVars[i]._ofs = little16( _globalVars[i]._ofs );
-            _globalVars[i]._name = static_cast<int32_t>( little32( static_cast<uint32_t>( _globalVars[i]._name ) ) );
+            _globalVars[i]._type = toLittle16( _globalVars[i]._type );
+            _globalVars[i]._ofs = toLittle16( _globalVars[i]._ofs );
+            _globalVars[i]._name = static_cast<int32_t>( toLittle32( static_cast<uint32_t>( _globalVars[i]._name ) ) );
         }
 
         for ( size_t i{}; i < _globals.size(); ++i ) {
-            _globals[i]._ui = little32( _globals[i]._ui );
+            _globals[i]._ui = toLittle32( _globals[i]._ui );
         }
 
         _globalsTyped = reinterpret_cast<globalvars_t*>( _globals.data() );
