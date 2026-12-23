@@ -101,7 +101,7 @@ export struct LevelClient final : Level {
     // Get camera object, driven by the client snapshots. Consumed by the
     // client to apply server state and to feed the console camera data.
     [[nodiscard]]
-    auto camera() const -> std::shared_ptr<FlyCamera> {
+    auto camera() const -> std::shared_ptr<View> {
         //
         return _camera;
     }
@@ -231,7 +231,7 @@ private:
     std::shared_ptr<tire::PipelineBsp> _pipelineBsp{};
 
     // Camera driven by the client snapshots.
-    std::shared_ptr<FlyCamera> _camera{ std::make_shared<FlyCamera>() };
+    std::shared_ptr<View> _camera{ std::make_shared<View>() };
 
     // Graph.
     std::shared_ptr<Locale> _levelGraph{};

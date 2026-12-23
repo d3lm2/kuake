@@ -34,39 +34,27 @@ using namespace algebra;
 // Atlas texture width in texels, one texel holds one 16x16 luxel sample.
 constexpr auto d_bspAtlasWidth = uint32_t{ 2048 };
 
-// Parse failure reasons of the Bsp blob loader, reported through
-// bspParseErrorMessage.
-export enum class BspParseError {
-    //
-    SUCCESS = 0,
-    DATA_TOO_SMALL,
-    BAD_VERSION,
-    TRUNCATED_DATA,
-    BAD_LUMP_SIZE,
-    BAD_REFERENCE,
-};
-
 // Reads one lump of T elements out of the raw BSP data blob: bounds are
 // checked against the data size, the lump size must be a multiple of the
 // element size and the bytes are copied into a fresh vector.
 export template <typename T>
 auto readLump( std::span<const std::byte> data, const BspLumpEntry& entry )
-    -> std::expected<std::vector<T>, BspParseError> {
+    -> std::expected<std::vector<T>, std::string> {
     //
 
     if ( ( entry._offset < 0 ) || ( entry._size < 0 ) ) {
-        return std::unexpected( BspParseError::TRUNCATED_DATA );
+        return std::unexpected( std::format( "lump offset or size is negative" ) );
     }
 
     const auto offset = static_cast<size_t>( entry._offset );
     const auto size = static_cast<size_t>( entry._size );
 
     if ( ( offset > data.size() ) || ( size > data.size() - offset ) ) {
-        return std::unexpected( BspParseError::TRUNCATED_DATA );
+        return std::unexpected( std::format( "lump exceeds data bounds" ) );
     }
 
     if ( ( size % sizeof( T ) ) != 0 ) {
-        return std::unexpected( BspParseError::BAD_LUMP_SIZE );
+        return std::unexpected( std::format( "lump size is not a multiple of element size" ) );
     }
 
     auto elements = std::vector<T>{};
@@ -83,34 +71,6 @@ auto readLump( std::span<const std::byte> data, const BspLumpEntry& entry )
     return elements;
 }
 
-export auto bspParseErrorMessage( BspParseError error ) -> std::string {
-    switch ( error ) {
-        case BspParseError::DATA_TOO_SMALL: {
-            return std::format( "data too small: header requires {} bytes", sizeof( BspHeader ) );
-        }
-
-        case BspParseError::BAD_VERSION: {
-            return std::format( "unsupported version" );
-        }
-
-        case BspParseError::TRUNCATED_DATA: {
-            return std::format( "truncated data, lump or texture data exceeds file bounds" );
-        }
-
-        case BspParseError::BAD_LUMP_SIZE: {
-            return std::format( "lump size is not a multiple of the element size" );
-        }
-
-        case BspParseError::BAD_REFERENCE: {
-            return std::format( "index reference out of range" );
-        }
-
-        default: {
-            return std::format( "unknown parsing error" );
-        }
-    }
-}
-
 // ============================================================================
 // ============== Bsp =========================================================
 // ============================================================================
@@ -123,25 +83,24 @@ public:
         : _bspData{ std::move( bspData ) } {
         //
         // Reads BSP header blob and validates the data size and version.
-        assertAndThrow( ( _bspData.size() >= sizeof( BspHeader ) ),
-                        bspParseErrorMessage( BspParseError::DATA_TOO_SMALL ) );
+        assertAndThrow( ( _bspData.size() >= sizeof( BspHeader ) ), "data is smaller than the BSP header" );
 
         std::memcpy( &_bspHeader, _bspData.data(), sizeof( _bspHeader ) );
 
-        assertAndThrow( ( _bspHeader._version == d_bspVersion ), bspParseErrorMessage( BspParseError::BAD_VERSION ) );
+        assertAndThrow( ( _bspHeader._version == d_bspVersion ), "unsupported BSP version" );
 
         // Reads bsp lumps.
         const auto rawLumps = readRawLumps();
 
         if ( !rawLumps.has_value() ) {
-            throw exception::bad_quake_resource( bspParseErrorMessage( rawLumps.error() ) );
+            throw exception::bad_quake_resource( rawLumps.error() );
         }
 
         const auto worldRoot = _models.front()._headnode[1];
 
         // The world hull root must address a clipnode or a leaf contents.
         assertAndThrow( ( ( worldRoot < 0 ) || ( static_cast<size_t>( worldRoot ) < _clipNodes.size() ) ),
-                        bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+                        "world hull root is outside clip nodes" );
 
         // Process data.
         readTextures();
@@ -306,7 +265,7 @@ private:
 private:
     // Reads every raw lump of the bsp blob into the decoded lump members and
     // validates node, clipnode and model references on the way.
-    auto readRawLumps() -> std::expected<void, BspParseError> {
+    auto readRawLumps() -> std::expected<void, std::string> {
         // Read planes.
         {
             auto lump = readLump<BspPlane>( _bspData, _bspHeader._planes );
@@ -426,7 +385,7 @@ private:
                 // === PARANOID ===
                 assertAndThrow(
                     ( ( node._planeNum >= 0 ) && ( static_cast<size_t>( node._planeNum ) < _planes.size() ) ),
-                    "Every node plane reference must land inside the planes lump." );
+                    "node plane index is out of range" );
                 // ================
             }
         }
@@ -449,13 +408,13 @@ private:
                 // === PARANOID ===
                 assertAndThrow(
                     ( ( clipNode._planeNum >= 0 ) && ( static_cast<size_t>( clipNode._planeNum ) < _planes.size() ) ),
-                    bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+                    "clip node plane index is out of range" );
                 // ================
 
                 for ( const auto child : clipNode._children ) {
                     // === PARANOID ===
                     assertAndThrow( ( ( child < 0 ) || ( static_cast<size_t>( child ) < _clipNodes.size() ) ),
-                                    bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+                                    "clip node child index is out of range" );
                     // ================
                 }
             }
@@ -494,7 +453,7 @@ private:
             for ( const auto& model : _models ) {
                 // === PARANOID ===
                 assertAndThrow( ( ( model._firstFace >= 0 ) && ( model._numFaces >= 0 ) ),
-                                bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+                                "model face range is negative" );
                 // ================
 
                 const auto firstFace = static_cast<size_t>( model._firstFace );
@@ -502,14 +461,14 @@ private:
 
                 // === PARANOID ===
                 assertAndThrow( ( ( firstFace <= _faces.size() ) && ( numFaces <= ( _faces.size() - firstFace ) ) ),
-                                bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+                                "model face range exceeds faces lump" );
                 // ================
             }
 
             // A map without any model carries no collision at all.
             //
             // === PARANOID ===
-            assertAndThrow( ( !_models.empty() ), bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+            assertAndThrow( ( !_models.empty() ), "models lump is empty" );
             // ================
         }
 
@@ -524,9 +483,9 @@ private:
 
         // === PARANOID ===
         assertAndThrow( ( ( lump._offset <= _bspData.size() ) && ( lump._size <= _bspData.size() - lump._offset ) ),
-                        bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+                        "miptex lump exceeds data bounds" );
 
-        assertAndThrow( lump._size >= sizeof( int32_t ), bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+        assertAndThrow( lump._size >= sizeof( int32_t ), "miptex lump is missing texture count" );
         // ================
 
         auto directory = BspMiptexLump{};
@@ -534,14 +493,14 @@ private:
 
         // === PARANOID ===
         assertAndThrow( ( ( directory._numMiptex >= 0 ) && ( directory._numMiptex <= d_maxMapTextures ) ),
-                        bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+                        "miptex texture count is out of range" );
         // ================
 
         const auto offsetsSize = static_cast<size_t>( directory._numMiptex ) * sizeof( int32_t );
 
         // === PARANOID ===
         assertAndThrow( ( sizeof( int32_t ) + offsetsSize ) <= lump._size,
-                        bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+                        "miptex offset table exceeds lump bounds" );
         // ================
 
         directory._dataOfs.resize( static_cast<size_t>( directory._numMiptex ) );
@@ -567,7 +526,7 @@ private:
             // === PARANOID ===
             assertAndThrow(
                 ( ( miptexOffset <= _bspData.size() ) && ( sizeof( Miptex ) <= _bspData.size() - miptexOffset ) ),
-                bspParseErrorMessage( BspParseError::TRUNCATED_DATA ) );
+                "miptex header exceeds data bounds" );
             // ================
 
             auto miptex = Miptex{};
@@ -605,7 +564,7 @@ private:
                 // === PARANOID ===
                 assertAndThrow(
                     ( ( levelOffset <= _bspData.size() ) && ( levelCount <= _bspData.size() - levelOffset ) ),
-                    bspParseErrorMessage( BspParseError::TRUNCATED_DATA ) );
+                    "mip level pixels exceed data bounds" );
                 // ================
 
                 textures[i]._pixels[level].resize( levelCount );
@@ -721,8 +680,7 @@ private:
             // A block wider than the atlas cannot be placed at all, the map
             // data is broken beyond what this renderer accepts.
             assertAndThrow( ( block._smax <= d_bspAtlasWidth ),
-                            std::format( "Bsp face {} lightmap block width {} exceeds atlas width {}", i, block._smax,
-                                         d_bspAtlasWidth ) );
+                            std::format( "face {} lightmap is wider than atlas", i ) );
 
             // Shelf packing: roll over to the next shelf row when the block
             // does not fit the remaining shelf width.
@@ -770,10 +728,8 @@ private:
             const auto sampleCount = static_cast<int64_t>( block._smax ) * static_cast<int64_t>( block._tmax );
             const auto sampleEnd = static_cast<int64_t>( block._lightOffset ) + sampleCount;
 
-            assertAndThrow(
-                ( sampleEnd <= static_cast<int64_t>( _lightData.size() ) ),
-                std::format( "Bsp face {} lightmap block of {} bytes at offset {} exceeds the lighting lump size {}", i,
-                             sampleCount, block._lightOffset, _lightData.size() ) );
+            assertAndThrow( ( sampleEnd <= static_cast<int64_t>( _lightData.size() ) ),
+                            std::format( "face {} lightmap samples exceed lighting lump", i ) );
 
             for ( size_t row{ 0 }; row < block._tmax; ++row ) {
                 const auto srcBase = static_cast<size_t>( block._lightOffset ) + row * block._smax;
@@ -823,14 +779,14 @@ private:
             // === PARANOID ===
             assertAndThrow(
                 ( ( bspFace._planeNum >= 0 ) && ( static_cast<size_t>( bspFace._planeNum ) < _planes.size() ) ),
-                bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+                "face plane index is out of range" );
 
             assertAndThrow(
                 ( ( bspFace._texInfo >= 0 ) && ( static_cast<size_t>( bspFace._texInfo ) < _texInfo.size() ) ),
-                bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+                "face texture info index is out of range" );
 
             assertAndThrow( ( ( bspFace._firstEdge >= 0 ) && ( bspFace._numEdges >= 0 ) ),
-                            bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+                            "face edge range is negative" );
             // ================
 
             const auto firstEdge = static_cast<size_t>( bspFace._firstEdge );
@@ -838,7 +794,7 @@ private:
 
             // === PARANOID ===
             assertAndThrow( ( ( firstEdge <= _surfEdges.size() ) && ( numEdges <= _surfEdges.size() - firstEdge ) ),
-                            bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+                            "face edge range exceeds surfedges lump" );
             // ================
 
             auto face = BspFaceGeometry{ ._texInfo = bspFace._texInfo };
@@ -890,7 +846,7 @@ private:
 
                 // === PARANOID ===
                 assertAndThrow( ( static_cast<size_t>( edgeIndex ) < _edges.size() ),
-                                bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+                                "surface edge index is out of range" );
                 // ================
 
                 const auto& edge = _edges[static_cast<size_t>( edgeIndex )];
@@ -904,8 +860,7 @@ private:
                 }
 
                 // === PARANOID ===
-                assertAndThrow( ( vertIndex < _vertices.size() ),
-                                bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+                assertAndThrow( ( vertIndex < _vertices.size() ), "edge vertex index is out of range" );
                 // ================
 
                 const auto& position = _vertices[vertIndex]._point;

@@ -4,7 +4,7 @@ export module graph;
 export import : node;
 export import : visitor;
 export import : drawvisitor;
-export import : flycamera;
+export import : view;
 export import : leaf;
 export import : drawable;
 export import : light;
