@@ -122,11 +122,32 @@ public:
     Bsp( std::vector<std::byte> bspData )
         : _bspData{ std::move( bspData ) } {
         //
-        const auto parsed = parse();
+        // Reads BSP header blob and validates the data size and version.
+        assertAndThrow( ( _bspData.size() >= sizeof( BspHeader ) ),
+                        bspParseErrorMessage( BspParseError::DATA_TOO_SMALL ) );
 
-        if ( !parsed.has_value() ) {
-            throw exception::bad_quake_resource( bspParseErrorMessage( parsed.error() ) );
+        std::memcpy( &_bspHeader, _bspData.data(), sizeof( _bspHeader ) );
+
+        assertAndThrow( ( _bspHeader._version == d_bspVersion ), bspParseErrorMessage( BspParseError::BAD_VERSION ) );
+
+        // Reads bsp lumps.
+        const auto rawLumps = readRawLumps();
+
+        if ( !rawLumps.has_value() ) {
+            throw exception::bad_quake_resource( bspParseErrorMessage( rawLumps.error() ) );
         }
+
+        const auto worldRoot = _models.front()._headnode[1];
+
+        // The world hull root must address a clipnode or a leaf contents.
+        assertAndThrow( ( ( worldRoot < 0 ) || ( static_cast<size_t>( worldRoot ) < _clipNodes.size() ) ),
+                        bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+
+        // Process data.
+        readTextures();
+        buildFaceGeometry();
+        buildLightmapAtlas();
+        processFaceGeometry();
     }
 
     Bsp( const Bsp& other ) = default;
@@ -283,39 +304,6 @@ private:
     };
 
 private:
-    auto parse() -> std::expected<void, BspParseError> {
-        // Reads BSP header blob and validates the data size and version.
-        assertAndThrow( ( _bspData.size() < sizeof( BspHeader ) ),
-                        bspParseErrorMessage( BspParseError::DATA_TOO_SMALL ) );
-
-        std::memcpy( &_bspHeader, _bspData.data(), sizeof( _bspHeader ) );
-
-        assertAndThrow( ( _bspHeader._version != d_bspVersion ), bspParseErrorMessage( BspParseError::BAD_VERSION ) );
-
-        // Reads bsp lumps.
-        const auto rawLumps = readRawLumps();
-
-        if ( !rawLumps.has_value() ) {
-            return std::unexpected( rawLumps.error() );
-        }
-
-        // The world hull root must address a clipnode or a leaf contents.
-        const auto worldRoot = _models.front()._headnode[1];
-
-        assertAndThrow( ( ( worldRoot >= 0 ) && ( static_cast<size_t>( worldRoot ) >= _clipNodes.size() ) ),
-                        bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
-
-        readTextures();
-
-        buildFaceGeometry();
-
-        _lightmapAtlas = buildLightmapAtlas();
-
-        processFaceGeometry();
-
-        return {};
-    }
-
     // Reads every raw lump of the bsp blob into the decoded lump members and
     // validates node, clipnode and model references on the way.
     auto readRawLumps() -> std::expected<void, BspParseError> {
@@ -439,7 +427,7 @@ private:
             for ( const auto& node : _nodes ) {
                 // === PARANOID ===
                 assertAndThrow(
-                    ( ( node._planeNum < 0 ) || ( static_cast<size_t>( node._planeNum ) >= _planes.size() ) ),
+                    ( ( node._planeNum >= 0 ) && ( static_cast<size_t>( node._planeNum ) < _planes.size() ) ),
                     bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
                 // ================
             }
@@ -462,13 +450,13 @@ private:
             for ( const auto& clipNode : _clipNodes ) {
                 // === PARANOID ===
                 assertAndThrow(
-                    ( ( clipNode._planeNum < 0 ) || ( static_cast<size_t>( clipNode._planeNum ) >= _planes.size() ) ),
+                    ( ( clipNode._planeNum >= 0 ) && ( static_cast<size_t>( clipNode._planeNum ) < _planes.size() ) ),
                     bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
                 // ================
 
                 for ( const auto child : clipNode._children ) {
                     // === PARANOID ===
-                    assertAndThrow( ( ( child >= 0 ) && ( static_cast<size_t>( child ) >= _clipNodes.size() ) ),
+                    assertAndThrow( ( ( child < 0 ) || ( static_cast<size_t>( child ) < _clipNodes.size() ) ),
                                     bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
                     // ================
                 }
@@ -507,7 +495,7 @@ private:
             // NOTE: For loop just for checks.
             for ( const auto& model : _models ) {
                 // === PARANOID ===
-                assertAndThrow( ( ( model._firstFace < 0 ) || ( model._numFaces < 0 ) ),
+                assertAndThrow( ( ( model._firstFace >= 0 ) && ( model._numFaces >= 0 ) ),
                                 bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
                 // ================
 
@@ -515,7 +503,7 @@ private:
                 const auto numFaces = static_cast<size_t>( model._numFaces );
 
                 // === PARANOID ===
-                assertAndThrow( ( ( firstFace > _faces.size() ) || ( numFaces > ( _faces.size() - firstFace ) ) ),
+                assertAndThrow( ( ( firstFace <= _faces.size() ) && ( numFaces <= ( _faces.size() - firstFace ) ) ),
                                 bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
                 // ================
             }
@@ -523,7 +511,7 @@ private:
             // A map without any model carries no collision at all.
             //
             // === PARANOID ===
-            assertAndThrow( ( _models.empty() ), bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+            assertAndThrow( ( !_models.empty() ), bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
             // ================
         }
 
@@ -537,24 +525,24 @@ private:
         const auto& lump = _bspHeader._miptex;
 
         // === PARANOID ===
-        assertAndThrow( ( ( lump._offset > _bspData.size() ) || ( lump._size > _bspData.size() - lump._offset ) ),
+        assertAndThrow( ( ( lump._offset <= _bspData.size() ) && ( lump._size <= _bspData.size() - lump._offset ) ),
                         bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
 
-        assertAndThrow( lump._size < sizeof( int32_t ), bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+        assertAndThrow( lump._size >= sizeof( int32_t ), bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
         // ================
 
         auto directory = BspMiptexLump{};
         std::memcpy( &directory._numMiptex, _bspData.data() + lump._offset, sizeof( directory._numMiptex ) );
 
         // === PARANOID ===
-        assertAndThrow( ( ( directory._numMiptex < 0 ) || ( directory._numMiptex > d_maxMapTextures ) ),
+        assertAndThrow( ( ( directory._numMiptex >= 0 ) && ( directory._numMiptex <= d_maxMapTextures ) ),
                         bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
         // ================
 
         const auto offsetsSize = static_cast<size_t>( directory._numMiptex ) * sizeof( int32_t );
 
         // === PARANOID ===
-        assertAndThrow( ( sizeof( int32_t ) + offsetsSize ) > lump._size,
+        assertAndThrow( ( sizeof( int32_t ) + offsetsSize ) <= lump._size,
                         bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
         // ================
 
@@ -580,14 +568,12 @@ private:
 
             // === PARANOID ===
             assertAndThrow(
-                ( ( miptexOffset > _bspData.size() ) || ( sizeof( Miptex ) > _bspData.size() - miptexOffset ) ),
+                ( ( miptexOffset <= _bspData.size() ) && ( sizeof( Miptex ) <= _bspData.size() - miptexOffset ) ),
                 bspParseErrorMessage( BspParseError::TRUNCATED_DATA ) );
             // ================
 
             auto miptex = Miptex{};
             std::memcpy( &miptex, _bspData.data() + miptexOffset, sizeof( miptex ) );
-
-            auto& texture = textures[i];
 
             // Texture names on disk are not guaranteed to be NUL terminated,
             // bound the name to the first NUL or the full 16 bytes.
@@ -596,19 +582,19 @@ private:
                 ++nameLength;
             }
 
-            texture._name = std::string{ miptex._name.data(), nameLength };
+            textures[i]._name = std::string{ miptex._name.data(), nameLength };
 
             // A leading '{' marks a Quake masked (transparent) texture, the
             // flag is stored and the prefix stripped from the name.
-            if ( texture._name.starts_with( '{' ) ) {
-                texture._masked = true;
-                texture._name = texture._name.substr( 1 );
+            if ( textures[i]._name.starts_with( '{' ) ) {
+                textures[i]._masked = true;
+                textures[i]._name = textures[i]._name.substr( 1 );
             } else {
-                texture._masked = false;
+                textures[i]._masked = false;
             }
 
-            texture._width = miptex._width;
-            texture._height = miptex._height;
+            textures[i]._width = miptex._width;
+            textures[i]._height = miptex._height;
 
             // Level i lives at miptexOffset + offsets[i], its dimensions are
             // the level 0 ones halved i times, floored at one texel.
@@ -619,14 +605,15 @@ private:
                 const auto levelCount = static_cast<size_t>( levelWidth ) * static_cast<size_t>( levelHeight );
 
                 // === PARANOID ===
-                assertAndThrow( ( ( levelOffset > _bspData.size() ) || ( levelCount > _bspData.size() - levelOffset ) ),
-                                bspParseErrorMessage( BspParseError::TRUNCATED_DATA ) );
+                assertAndThrow(
+                    ( ( levelOffset <= _bspData.size() ) && ( levelCount <= _bspData.size() - levelOffset ) ),
+                    bspParseErrorMessage( BspParseError::TRUNCATED_DATA ) );
                 // ================
 
-                texture._pixels[level].resize( levelCount );
+                textures[i]._pixels[level].resize( levelCount );
 
                 if ( levelCount > 0 ) {
-                    std::memcpy( texture._pixels[level].data(), _bspData.data() + levelOffset, levelCount );
+                    std::memcpy( textures[i]._pixels[level].data(), _bspData.data() + levelOffset, levelCount );
                 }
             }
         }
@@ -643,7 +630,7 @@ private:
     // a lightmap keep an unlit block and sample the shared white texel
     // at atlas (0, 0), which the shelf packer reserves and the pre-fill
     // keeps fullbright.
-    auto buildLightmapAtlas() -> BspLightmapAtlas {
+    auto buildLightmapAtlas() -> void {
         // Per-face lightmap block bookkeeping, index aligned with the face
         // arrays.
         //
@@ -735,10 +722,9 @@ private:
 
             // A block wider than the atlas cannot be placed at all, the map
             // data is broken beyond what this renderer accepts.
-            if ( block._smax > d_bspAtlasWidth ) {
-                log::fatal( "Bsp face {} lightmap block width {} exceeds atlas width {}", i, block._smax,
-                            d_bspAtlasWidth );
-            }
+            assertAndThrow( ( block._smax > d_bspAtlasWidth ),
+                            std::format( "Bsp face {} lightmap block width {} exceeds atlas width {}", i, block._smax,
+                                         d_bspAtlasWidth ) );
 
             // Shelf packing: roll over to the next shelf row when the block
             // does not fit the remaining shelf width.
@@ -786,10 +772,10 @@ private:
             const auto sampleCount = static_cast<int64_t>( block._smax ) * static_cast<int64_t>( block._tmax );
             const auto sampleEnd = static_cast<int64_t>( block._lightOffset ) + sampleCount;
 
-            if ( sampleEnd > static_cast<int64_t>( _lightData.size() ) ) {
-                log::fatal( "Bsp face {} lightmap block of {} bytes at offset {} exceeds the lighting lump size {}", i,
-                            sampleCount, block._lightOffset, _lightData.size() );
-            }
+            assertAndThrow(
+                ( sampleEnd > static_cast<int64_t>( _lightData.size() ) ),
+                std::format( "Bsp face {} lightmap block of {} bytes at offset {} exceeds the lighting lump size {}", i,
+                             sampleCount, block._lightOffset, _lightData.size() ) );
 
             for ( size_t row{ 0 }; row < block._tmax; ++row ) {
                 const auto srcBase = static_cast<size_t>( block._lightOffset ) + row * block._smax;
@@ -808,15 +794,14 @@ private:
             }
         }
 
-        auto atlas = BspLightmapAtlas{
+        // return
+        _lightmapAtlas = BspLightmapAtlas{
             //
             ._width = atlasWidth,
             ._height = atlasHeight,
             ._pixels = std::move( atlasPixels ),
             ._blocks = std::move( blocks ),
         };
-
-        return atlas;
     }
 
     // Expands every BspFace into render ready vertices. Positions are kept in
@@ -839,14 +824,14 @@ private:
 
             // === PARANOID ===
             assertAndThrow(
-                ( ( bspFace._planeNum < 0 ) || ( static_cast<size_t>( bspFace._planeNum ) >= _planes.size() ) ),
+                ( ( bspFace._planeNum >= 0 ) && ( static_cast<size_t>( bspFace._planeNum ) < _planes.size() ) ),
                 bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
 
             assertAndThrow(
-                ( ( bspFace._texInfo < 0 ) || ( static_cast<size_t>( bspFace._texInfo ) >= _texInfo.size() ) ),
+                ( ( bspFace._texInfo >= 0 ) && ( static_cast<size_t>( bspFace._texInfo ) < _texInfo.size() ) ),
                 bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
 
-            assertAndThrow( ( ( bspFace._firstEdge < 0 ) || ( bspFace._numEdges < 0 ) ),
+            assertAndThrow( ( ( bspFace._firstEdge >= 0 ) && ( bspFace._numEdges >= 0 ) ),
                             bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
             // ================
 
@@ -854,7 +839,7 @@ private:
             const auto numEdges = static_cast<size_t>( bspFace._numEdges );
 
             // === PARANOID ===
-            assertAndThrow( ( ( firstEdge > _surfEdges.size() ) || ( numEdges > _surfEdges.size() - firstEdge ) ),
+            assertAndThrow( ( ( firstEdge <= _surfEdges.size() ) && ( numEdges <= _surfEdges.size() - firstEdge ) ),
                             bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
             // ================
 
@@ -906,7 +891,7 @@ private:
                 }
 
                 // === PARANOID ===
-                assertAndThrow( ( static_cast<size_t>( edgeIndex ) >= _edges.size() ),
+                assertAndThrow( ( static_cast<size_t>( edgeIndex ) < _edges.size() ),
                                 bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
                 // ================
 
@@ -921,7 +906,7 @@ private:
                 }
 
                 // === PARANOID ===
-                assertAndThrow( ( vertIndex >= _vertices.size() ),
+                assertAndThrow( ( vertIndex < _vertices.size() ),
                                 bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
                 // ================
 
