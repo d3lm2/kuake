@@ -13,3 +13,5 @@ export import : cmds;
 export import : world;
 export import : phys;
 export import : move;
+export import : glclient;
+export import : glserver;

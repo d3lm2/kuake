@@ -14,6 +14,7 @@ module;
 
 export module level : levelclient;
 
+import gamelib;
 import common;
 import program;
 import pipeline;
@@ -73,6 +74,8 @@ export struct LevelClient final : Level {
             _pipelineBsp = std::make_shared<tire::PipelineBsp>();
             _pipelineBsp->buildPipeline( program );
         }
+
+        _game = std::make_unique<GameLibClient>();
     }
 
     LevelClient( const LevelClient& other ) = delete;

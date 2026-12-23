@@ -11,10 +11,11 @@ module;
 
 export module level : levelserver;
 
-import : level;
 import gamelib;
 import protocol;
 import bsp;
+
+import : level;
 
 namespace tire {
 
@@ -28,6 +29,7 @@ export struct LevelServer final : Level {
     LevelServer( std::shared_ptr<tire::PakCollection> paks )
         : Level{ std::move( paks ) } {
         //
+        _game = std::make_unique<GameLibServer>();
     }
 
     LevelServer( const LevelServer& other ) = delete;

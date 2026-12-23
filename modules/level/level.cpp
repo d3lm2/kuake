@@ -35,6 +35,7 @@ public:
 
     Level( const Level& other ) = delete;
     Level( Level&& other ) = delete;
+
     auto operator=( const Level& other ) -> Level& = delete;
     auto operator=( Level&& other ) -> Level& = delete;
 

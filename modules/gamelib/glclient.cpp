@@ -2,9 +2,11 @@ module;
 
 export module gamelib : glclient;
 
+import : gamelib;
+
 namespace tire {
 
-struct GameLibClient final {
+export struct GameLibClient final : public GameLib {
     //
 };
 

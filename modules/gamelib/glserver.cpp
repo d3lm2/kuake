@@ -2,9 +2,11 @@ module;
 
 export module gamelib : glserver;
 
+import : gamelib;
+
 namespace tire {
 
-struct GameLibServer final {
+export struct GameLibServer final : public GameLib {
     //
 };
 
