@@ -8,7 +8,6 @@ module;
 #include <format>
 #include <optional>
 #include <span>
-#include <stdexcept>
 #include <string_view>
 #include <vector>
 
@@ -60,11 +59,9 @@ public:
         , _globalsTyped{} {
         //
 
-        if ( _bytes.size() < sizeof( QCVMHeaderSct ) ) {
-            throw exception::bad_quake_resource(
-                std::format( "progdata: progs.dat is {} bytes long, expected at least {} bytes of header",
-                             _bytes.size(), sizeof( QCVMHeaderSct ) ) );
-        }
+        assertAndThrow( ( _bytes.size() >= sizeof( QCVMHeaderSct ) ),
+                        std::format( "progdata: progs.dat is {} bytes long, expected at least {} bytes of header",
+                                     _bytes.size(), sizeof( QCVMHeaderSct ) ) );
 
         const auto* header = reinterpret_cast<const QCVMHeaderSct*>( _bytes.data() );
 
@@ -84,41 +81,32 @@ public:
         _header._numGlobals = little32( header->_numGlobals );
         _header._numEntityFields = little32( header->_numEntityFields );
 
-        if ( _header._version == d_progsVersionOld ) {
-            throw exception::bad_quake_resource( std::format( "progs.dat version {} is too old, expected {}",
-                                                              _header._version, d_progsVersionStandard ) );
-        }
+        assertAndThrow( ( _header._version != d_progsVersionOld ),
+                        std::format( "progs.dat version {} is too old, expected {}", _header._version,
+                                     d_progsVersionStandard ) );
 
-        if ( _header._version == d_progsVersionExtended ) {
-            throw exception::bad_quake_resource( std::format( "progs.dat version {} is too new, expected {}",
-                                                              _header._version, d_progsVersionStandard ) );
-        }
+        assertAndThrow( ( _header._version != d_progsVersionExtended ),
+                        std::format( "progs.dat version {} is too new, expected {}", _header._version,
+                                     d_progsVersionStandard ) );
 
-        if ( _header._version != d_progsVersionStandard ) {
-            throw exception::bad_quake_resource( std::format( "unsupported progs.dat version {}, expected {}",
-                                                              _header._version, d_progsVersionStandard ) );
-        }
+        assertAndThrow( ( _header._version == d_progsVersionStandard ),
+                        std::format( "unsupported progs.dat version {}, expected {}", _header._version,
+                                     d_progsVersionStandard ) );
 
-        if ( _header._crc != d_progsCrc ) {
-            throw exception::bad_quake_resource(
-                std::format( "unsupported progs.dat CRC {}, expected {}", _header._crc, d_progsCrc ) );
-        }
+        assertAndThrow( ( _header._crc == d_progsCrc ),
+                        std::format( "unsupported progs.dat CRC {}, expected {}", _header._crc, d_progsCrc ) );
 
-        if ( _header._numEntityFields == 0 ) {
-            throw exception::bad_quake_resource( "progs.dat declares no entity fields" );
-        }
+        assertAndThrow( ( _header._numEntityFields != 0 ), "progs.dat declares no entity fields" );
 
-        if ( static_cast<size_t>( _header._numGlobals ) * sizeof( uint32_t ) < sizeof( globalvars_t ) ) {
-            throw exception::bad_quake_resource( "progs.dat global variables storage is smaller than globalvars_t" );
-        }
+        assertAndThrow(
+            ( static_cast<size_t>( _header._numGlobals ) * sizeof( uint32_t ) >= sizeof( globalvars_t ) ),
+            "progs.dat global variables storage is smaller than globalvars_t" );
 
-        if ( static_cast<size_t>( _header._numEntityFields ) * sizeof( uint32_t ) < sizeof( entvars_t ) ) {
-            throw exception::bad_quake_resource( " progs.dat entity fields storage is smaller than entvars_t" );
-        }
+        assertAndThrow(
+            ( static_cast<size_t>( _header._numEntityFields ) * sizeof( uint32_t ) >= sizeof( entvars_t ) ),
+            " progs.dat entity fields storage is smaller than entvars_t" );
 
-        if ( _header._lenStrings == 0 ) {
-            throw exception::bad_quake_resource( "progs.dat string storage is empty" );
-        }
+        assertAndThrow( ( _header._lenStrings != 0 ), "progs.dat string storage is empty" );
 
         // Check range halper lambda.
         const auto rangeValid = []( size_t offset, size_t count, size_t stride, size_t size ) -> bool {
@@ -129,14 +117,27 @@ public:
             return count <= ( size - offset ) / stride;
         };
 
-        if ( !rangeValid( _header._ofsStatements, _header._numStatements, sizeof( QCVMStatementSct ), _bytes.size() ) ||
-             !rangeValid( _header._ofsFunctions, _header._numFunctions, sizeof( QCVMFunctionSct ), _bytes.size() ) ||
-             !rangeValid( _header._ofsStrings, _header._lenStrings, sizeof( char ), _bytes.size() ) ||
-             !rangeValid( _header._ofsFieldVars, _header._numFieldVars, sizeof( QCVMVarSct ), _bytes.size() ) ||
-             !rangeValid( _header._ofsGlobalVars, _header._numGlobalVars, sizeof( QCVMVarSct ), _bytes.size() ) ||
-             !rangeValid( _header._ofsGlobals, _header._numGlobals, sizeof( QCVMGlobal ), _bytes.size() ) ) {
-            throw exception::bad_quake_resource( "progs.dat section range is out of bounds" );
-        }
+        assertAndThrow(
+            ( rangeValid( _header._ofsStatements, _header._numStatements, sizeof( QCVMStatementSct ), _bytes.size() ) ),
+            "progs.dat section range is out of bounds" );
+
+        assertAndThrow(
+            ( rangeValid( _header._ofsFunctions, _header._numFunctions, sizeof( QCVMFunctionSct ), _bytes.size() ) ),
+            "progs.dat section range is out of bounds" );
+
+        assertAndThrow( ( rangeValid( _header._ofsStrings, _header._lenStrings, sizeof( char ), _bytes.size() ) ),
+                        "progs.dat section range is out of bounds" );
+
+        assertAndThrow(
+            ( rangeValid( _header._ofsFieldVars, _header._numFieldVars, sizeof( QCVMVarSct ), _bytes.size() ) ),
+            "progs.dat section range is out of bounds" );
+
+        assertAndThrow(
+            ( rangeValid( _header._ofsGlobalVars, _header._numGlobalVars, sizeof( QCVMVarSct ), _bytes.size() ) ),
+            "progs.dat section range is out of bounds" );
+
+        assertAndThrow( ( rangeValid( _header._ofsGlobals, _header._numGlobals, sizeof( QCVMGlobal ), _bytes.size() ) ),
+                        "progs.dat section range is out of bounds" );
 
         auto* base = reinterpret_cast<uint8_t*>( _bytes.data() );
 
