@@ -28,4 +28,11 @@ export struct bad_render final : std::runtime_error {
     }
 };
 
+export struct bad_value final : std::runtime_error {
+    bad_value( std::string msg )
+        : std::runtime_error{ msg } {
+        //
+    }
+};
+
 }  // namespace tire::exception

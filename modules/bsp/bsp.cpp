@@ -83,14 +83,14 @@ auto readLump( std::span<const std::byte> data, const BspLumpEntry& entry )
     return elements;
 }
 
-export auto bspParseErrorMessage( BspParseError error, int32_t version ) -> std::string {
+export auto bspParseErrorMessage( BspParseError error ) -> std::string {
     switch ( error ) {
         case BspParseError::DATA_TOO_SMALL: {
             return std::format( "data too small: header requires {} bytes", sizeof( BspHeader ) );
         }
 
         case BspParseError::BAD_VERSION: {
-            return std::format( "unsupported version: {}, expected {}", version, d_bspVersion );
+            return std::format( "unsupported version" );
         }
 
         case BspParseError::TRUNCATED_DATA: {
@@ -125,7 +125,7 @@ public:
         const auto parsed = parse();
 
         if ( !parsed.has_value() ) {
-            throw exception::bad_quake_resource( bspParseErrorMessage( parsed.error(), _bspHeader._version ) );
+            throw exception::bad_quake_resource( bspParseErrorMessage( parsed.error() ) );
         }
     }
 
@@ -284,36 +284,30 @@ private:
 
 private:
     auto parse() -> std::expected<void, BspParseError> {
-        const auto header = readHeader();
+        // Reads BSP header blob and validates the data size and version.
+        assertAndThrow( ( _bspData.size() < sizeof( BspHeader ) ),
+                        bspParseErrorMessage( BspParseError::DATA_TOO_SMALL ) );
 
-        if ( !header.has_value() ) {
-            return std::unexpected( header.error() );
-        }
+        std::memcpy( &_bspHeader, _bspData.data(), sizeof( _bspHeader ) );
 
+        assertAndThrow( ( _bspHeader._version != d_bspVersion ), bspParseErrorMessage( BspParseError::BAD_VERSION ) );
+
+        // Reads bsp lumps.
         const auto rawLumps = readRawLumps();
-
-        // The world hull root must address a clipnode or a leaf contents.
-        const auto worldRoot = _models.front()._headnode[1];
-
-        if ( ( worldRoot >= 0 ) && ( static_cast<size_t>( worldRoot ) >= _clipNodes.size() ) ) {
-            return std::unexpected( BspParseError::BAD_REFERENCE );
-        }
 
         if ( !rawLumps.has_value() ) {
             return std::unexpected( rawLumps.error() );
         }
 
-        const auto textures = readTextures();
+        // The world hull root must address a clipnode or a leaf contents.
+        const auto worldRoot = _models.front()._headnode[1];
 
-        if ( !textures.has_value() ) {
-            return std::unexpected( textures.error() );
-        }
+        assertAndThrow( ( ( worldRoot >= 0 ) && ( static_cast<size_t>( worldRoot ) >= _clipNodes.size() ) ),
+                        bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
 
-        const auto geometry = buildFaceGeometry();
+        readTextures();
 
-        if ( !geometry.has_value() ) {
-            return std::unexpected( geometry.error() );
-        }
+        buildFaceGeometry();
 
         _lightmapAtlas = buildLightmapAtlas();
 
@@ -322,190 +316,216 @@ private:
         return {};
     }
 
-    // Reads the bsp header blob and validates the data size and version.
-    auto readHeader() -> std::expected<void, BspParseError> {
-        if ( _bspData.size() < sizeof( BspHeader ) ) {
-            return std::unexpected( BspParseError::DATA_TOO_SMALL );
-        }
-
-        std::memcpy( &_bspHeader, _bspData.data(), sizeof( _bspHeader ) );
-
-        if ( _bspHeader._version != d_bspVersion ) {
-            return std::unexpected( BspParseError::BAD_VERSION );
-        }
-
-        return {};
-    }
-
     // Reads every raw lump of the bsp blob into the decoded lump members and
     // validates node, clipnode and model references on the way.
     auto readRawLumps() -> std::expected<void, BspParseError> {
-        auto planes = readLump<BspPlane>( _bspData, _bspHeader._planes );
+        // Read planes.
+        {
+            auto lump = readLump<BspPlane>( _bspData, _bspHeader._planes );
 
-        if ( !planes.has_value() ) {
-            return std::unexpected( planes.error() );
+            if ( !lump.has_value() ) {
+                return std::unexpected( lump.error() );
+            }
+
+            _planes = std::move( lump.value() );
         }
 
-        _planes = std::move( planes.value() );
+        {
+            auto lump = readLump<BspVertex>( _bspData, _bspHeader._vertices );
 
-        auto vertices = readLump<BspVertex>( _bspData, _bspHeader._vertices );
+            if ( !lump.has_value() ) {
+                return std::unexpected( lump.error() );
+            }
 
-        if ( !vertices.has_value() ) {
-            return std::unexpected( vertices.error() );
+            _vertices = std::move( lump.value() );
         }
 
-        _vertices = std::move( vertices.value() );
+        {
+            auto lump = readLump<BspTexInfo>( _bspData, _bspHeader._texinfo );
 
-        auto texInfo = readLump<BspTexInfo>( _bspData, _bspHeader._texinfo );
+            if ( !lump.has_value() ) {
+                return std::unexpected( lump.error() );
+            }
 
-        if ( !texInfo.has_value() ) {
-            return std::unexpected( texInfo.error() );
+            _texInfo = std::move( lump.value() );
         }
 
-        _texInfo = std::move( texInfo.value() );
+        {
+            auto lump = readLump<BspFaceShort>( _bspData, _bspHeader._faces );
 
-        auto faces = readLump<BspFaceShort>( _bspData, _bspHeader._faces );
+            if ( !lump.has_value() ) {
+                return std::unexpected( lump.error() );
+            }
 
-        if ( !faces.has_value() ) {
-            return std::unexpected( faces.error() );
+            _faces = std::move( lump.value() );
         }
 
-        _faces = std::move( faces.value() );
+        {
+            auto lump = readLump<BspEdgeShort>( _bspData, _bspHeader._edges );
 
-        auto edges = readLump<BspEdgeShort>( _bspData, _bspHeader._edges );
+            if ( !lump.has_value() ) {
+                return std::unexpected( lump.error() );
+            }
 
-        if ( !edges.has_value() ) {
-            return std::unexpected( edges.error() );
+            _edges = std::move( lump.value() );
         }
 
-        _edges = std::move( edges.value() );
+        {
+            auto lump = readLump<int32_t>( _bspData, _bspHeader._ledges );
 
-        auto surfEdges = readLump<int32_t>( _bspData, _bspHeader._ledges );
+            if ( !lump.has_value() ) {
+                return std::unexpected( lump.error() );
+            }
 
-        if ( !surfEdges.has_value() ) {
-            return std::unexpected( surfEdges.error() );
+            _surfEdges = std::move( lump.value() );
         }
 
-        _surfEdges = std::move( surfEdges.value() );
+        {
+            auto lump = readLump<std::byte>( _bspData, _bspHeader._lightmaps );
 
-        auto lightData = readLump<std::byte>( _bspData, _bspHeader._lightmaps );
+            if ( !lump.has_value() ) {
+                return std::unexpected( lump.error() );
+            }
 
-        if ( !lightData.has_value() ) {
-            return std::unexpected( lightData.error() );
+            _lightData = std::move( lump.value() );
         }
 
-        _lightData = std::move( lightData.value() );
+        {
+            const auto lump = readLump<std::byte>( _bspData, _bspHeader._entities );
 
-        const auto entitiesLump = readLump<std::byte>( _bspData, _bspHeader._entities );
+            if ( !lump.has_value() ) {
+                return std::unexpected( lump.error() );
+            }
 
-        if ( !entitiesLump.has_value() ) {
-            return std::unexpected( entitiesLump.error() );
+            // Entity lump bytes converted into the raw entity text.
+            auto entityText = std::string{};
+            entityText.reserve( lump.value().size() );
+
+            // NOTE: Maybe more C++ way to convert sequence of bytes
+            // intu sequence of ASCII caracters?
+            for ( const auto element : lump.value() ) {
+                entityText.push_back( static_cast<char>( element ) );
+            }
+
+            // Entity text parses into the entity block list once, at parse
+            // time, with the tolerant parser below.
+            auto entities = parseEdicts( entityText );
+
+            _entities = std::move( entities );
         }
 
-        // Entity lump bytes converted into the raw entity text.
-        auto entityText = std::string{};
-        entityText.reserve( entitiesLump.value().size() );
+        {
+            auto lump = readLump<std::byte>( _bspData, _bspHeader._visilist );
 
-        // NOTE: Maybe more C++ way to convert sequence of bytes
-        // intu sequence of ASCII caracters?
-        for ( const auto element : entitiesLump.value() ) {
-            entityText.push_back( static_cast<char>( element ) );
+            if ( !lump.has_value() ) {
+                return std::unexpected( lump.error() );
+            }
+
+            _visibility = std::move( lump.value() );
         }
 
-        // Entity text parses into the entity block list once, at parse
-        // time, with the tolerant parser below.
-        auto entities = parseEdicts( entityText );
+        {
+            auto lump = readLump<BspNodeShort>( _bspData, _bspHeader._nodes );
 
-        _entities = std::move( entities );
+            if ( !lump.has_value() ) {
+                return std::unexpected( lump.error() );
+            }
 
-        auto visibility = readLump<std::byte>( _bspData, _bspHeader._visilist );
+            _nodes = std::move( lump.value() );
 
-        if ( !visibility.has_value() ) {
-            return std::unexpected( visibility.error() );
-        }
-
-        _visibility = std::move( visibility.value() );
-
-        auto nodes = readLump<BspNodeShort>( _bspData, _bspHeader._nodes );
-
-        if ( !nodes.has_value() ) {
-            return std::unexpected( nodes.error() );
-        }
-
-        _nodes = std::move( nodes.value() );
-
-        // Every node plane reference must land inside the planes lump.
-        for ( const auto& node : _nodes ) {
-            if ( ( node._planeNum < 0 ) || ( static_cast<size_t>( node._planeNum ) >= _planes.size() ) ) {
-                return std::unexpected( BspParseError::BAD_REFERENCE );
+            // Every node plane reference must land inside the planes lump.
+            //
+            // NOTE: For loop just for checks.
+            for ( const auto& node : _nodes ) {
+                // === PARANOID ===
+                assertAndThrow(
+                    ( ( node._planeNum < 0 ) || ( static_cast<size_t>( node._planeNum ) >= _planes.size() ) ),
+                    bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+                // ================
             }
         }
 
-        auto clipNodes = readLump<BspClipNodeShort>( _bspData, _bspHeader._clipnodes );
+        {
+            auto lump = readLump<BspClipNodeShort>( _bspData, _bspHeader._clipnodes );
 
-        if ( !clipNodes.has_value() ) {
-            return std::unexpected( clipNodes.error() );
-        }
-
-        _clipNodes = std::move( clipNodes.value() );
-
-        // Every clipnode plane reference must land inside the planes lump,
-        // non-negative children must land inside the clipnodes lump, negative
-        // children are leaf contents and stay unchecked.
-        for ( const auto& clipNode : _clipNodes ) {
-            if ( ( clipNode._planeNum < 0 ) || ( static_cast<size_t>( clipNode._planeNum ) >= _planes.size() ) ) {
-                return std::unexpected( BspParseError::BAD_REFERENCE );
+            if ( !lump.has_value() ) {
+                return std::unexpected( lump.error() );
             }
 
-            for ( const auto child : clipNode._children ) {
-                if ( ( child >= 0 ) && ( static_cast<size_t>( child ) >= _clipNodes.size() ) ) {
-                    return std::unexpected( BspParseError::BAD_REFERENCE );
+            _clipNodes = std::move( lump.value() );
+
+            // Every clipnode plane reference must land inside the planes lump,
+            // non-negative children must land inside the clipnodes lump, negative
+            // children are leaf contents and stay unchecked.
+            //
+            // NOTE: For loop just for checks.
+            for ( const auto& clipNode : _clipNodes ) {
+                // === PARANOID ===
+                assertAndThrow(
+                    ( ( clipNode._planeNum < 0 ) || ( static_cast<size_t>( clipNode._planeNum ) >= _planes.size() ) ),
+                    bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+                // ================
+
+                for ( const auto child : clipNode._children ) {
+                    // === PARANOID ===
+                    assertAndThrow( ( ( child >= 0 ) && ( static_cast<size_t>( child ) >= _clipNodes.size() ) ),
+                                    bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+                    // ================
                 }
             }
         }
 
-        auto leaves = readLump<BspLeafShort>( _bspData, _bspHeader._leaves );
+        {
+            auto lump = readLump<BspLeafShort>( _bspData, _bspHeader._leaves );
 
-        if ( !leaves.has_value() ) {
-            return std::unexpected( leaves.error() );
-        }
-
-        _leaves = std::move( leaves.value() );
-
-        auto markFaces = readLump<uint16_t>( _bspData, _bspHeader._lface );
-
-        if ( !markFaces.has_value() ) {
-            return std::unexpected( markFaces.error() );
-        }
-
-        _markFaces = std::move( markFaces.value() );
-
-        auto models = readLump<BspModel>( _bspData, _bspHeader._models );
-
-        if ( !models.has_value() ) {
-            return std::unexpected( models.error() );
-        }
-
-        _models = std::move( models.value() );
-
-        for ( const auto& model : _models ) {
-            if ( ( model._firstFace < 0 ) || ( model._numFaces < 0 ) ) {
-                return std::unexpected( BspParseError::BAD_REFERENCE );
+            if ( !lump.has_value() ) {
+                return std::unexpected( lump.error() );
             }
 
-            const auto firstFace = static_cast<size_t>( model._firstFace );
-            const auto numFaces = static_cast<size_t>( model._numFaces );
-
-            if ( ( firstFace > _faces.size() ) || ( numFaces > ( _faces.size() - firstFace ) ) ) {
-                return std::unexpected( BspParseError::BAD_REFERENCE );
-            }
+            _leaves = std::move( lump.value() );
         }
 
-        // A map without any model carries no collision at all.
-        // PARANOID
-        // if ( _models.empty() ) {
-        //     return std::unexpected( BspParseError::BAD_REFERENCE );
-        // }
+        {
+            auto lump = readLump<uint16_t>( _bspData, _bspHeader._lface );
+
+            if ( !lump.has_value() ) {
+                return std::unexpected( lump.error() );
+            }
+
+            _markFaces = std::move( lump.value() );
+        }
+
+        {
+            auto lump = readLump<BspModel>( _bspData, _bspHeader._models );
+
+            if ( !lump.has_value() ) {
+                return std::unexpected( lump.error() );
+            }
+
+            _models = std::move( lump.value() );
+
+            // NOTE: For loop just for checks.
+            for ( const auto& model : _models ) {
+                // === PARANOID ===
+                assertAndThrow( ( ( model._firstFace < 0 ) || ( model._numFaces < 0 ) ),
+                                bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+                // ================
+
+                const auto firstFace = static_cast<size_t>( model._firstFace );
+                const auto numFaces = static_cast<size_t>( model._numFaces );
+
+                // === PARANOID ===
+                assertAndThrow( ( ( firstFace > _faces.size() ) || ( numFaces > ( _faces.size() - firstFace ) ) ),
+                                bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+                // ================
+            }
+
+            // A map without any model carries no collision at all.
+            //
+            // === PARANOID ===
+            assertAndThrow( ( _models.empty() ), bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+            // ================
+        }
 
         return {};
     }
@@ -513,41 +533,35 @@ private:
     // Parses the miptex lump, texture offsets are relative to the lump start
     // and slots with a -1 offset keep an empty entry so miptex indexing stays
     // valid.
-    auto readTextures() -> std::expected<void, BspParseError> {
+    auto readTextures() -> void {
         const auto& lump = _bspHeader._miptex;
 
-        if ( ( lump._offset < 0 ) || ( lump._size < 0 ) ) {
-            return std::unexpected( BspParseError::TRUNCATED_DATA );
-        }
+        // === PARANOID ===
+        assertAndThrow( ( ( lump._offset > _bspData.size() ) || ( lump._size > _bspData.size() - lump._offset ) ),
+                        bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
 
-        const auto lumpOffset = static_cast<size_t>( lump._offset );
-        const auto lumpSize = static_cast<size_t>( lump._size );
-
-        if ( ( lumpOffset > _bspData.size() ) || ( lumpSize > _bspData.size() - lumpOffset ) ) {
-            return std::unexpected( BspParseError::TRUNCATED_DATA );
-        }
-
-        if ( lumpSize < sizeof( int32_t ) ) {
-            return std::unexpected( BspParseError::TRUNCATED_DATA );
-        }
+        assertAndThrow( lump._size < sizeof( int32_t ), bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+        // ================
 
         auto directory = BspMiptexLump{};
-        std::memcpy( &directory._numMiptex, _bspData.data() + lumpOffset, sizeof( directory._numMiptex ) );
+        std::memcpy( &directory._numMiptex, _bspData.data() + lump._offset, sizeof( directory._numMiptex ) );
 
-        if ( ( directory._numMiptex < 0 ) || ( directory._numMiptex > d_maxMapTextures ) ) {
-            return std::unexpected( BspParseError::BAD_REFERENCE );
-        }
+        // === PARANOID ===
+        assertAndThrow( ( ( directory._numMiptex < 0 ) || ( directory._numMiptex > d_maxMapTextures ) ),
+                        bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+        // ================
 
         const auto offsetsSize = static_cast<size_t>( directory._numMiptex ) * sizeof( int32_t );
 
-        if ( ( sizeof( int32_t ) + offsetsSize ) > lumpSize ) {
-            return std::unexpected( BspParseError::TRUNCATED_DATA );
-        }
+        // === PARANOID ===
+        assertAndThrow( ( sizeof( int32_t ) + offsetsSize ) > lump._size,
+                        bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+        // ================
 
         directory._dataOfs.resize( static_cast<size_t>( directory._numMiptex ) );
 
         if ( offsetsSize > 0 ) {
-            std::memcpy( directory._dataOfs.data(), _bspData.data() + lumpOffset + sizeof( int32_t ), offsetsSize );
+            std::memcpy( directory._dataOfs.data(), _bspData.data() + lump._offset + sizeof( int32_t ), offsetsSize );
         }
 
         auto textures = std::vector<BspTexture>{};
@@ -562,11 +576,13 @@ private:
                 continue;
             }
 
-            const auto miptexOffset = lumpOffset + static_cast<size_t>( slotOffset );
+            const auto miptexOffset = lump._offset + static_cast<size_t>( slotOffset );
 
-            if ( ( miptexOffset > _bspData.size() ) || ( sizeof( Miptex ) > _bspData.size() - miptexOffset ) ) {
-                return std::unexpected( BspParseError::TRUNCATED_DATA );
-            }
+            // === PARANOID ===
+            assertAndThrow(
+                ( ( miptexOffset > _bspData.size() ) || ( sizeof( Miptex ) > _bspData.size() - miptexOffset ) ),
+                bspParseErrorMessage( BspParseError::TRUNCATED_DATA ) );
+            // ================
 
             auto miptex = Miptex{};
             std::memcpy( &miptex, _bspData.data() + miptexOffset, sizeof( miptex ) );
@@ -584,7 +600,7 @@ private:
 
             // A leading '{' marks a Quake masked (transparent) texture, the
             // flag is stored and the prefix stripped from the name.
-            if ( texture._name.starts_with( "{" ) ) {
+            if ( texture._name.starts_with( '{' ) ) {
                 texture._masked = true;
                 texture._name = texture._name.substr( 1 );
             } else {
@@ -602,9 +618,10 @@ private:
                 const auto levelHeight = std::max( miptex._height >> level, 1u );
                 const auto levelCount = static_cast<size_t>( levelWidth ) * static_cast<size_t>( levelHeight );
 
-                if ( ( levelOffset > _bspData.size() ) || ( levelCount > _bspData.size() - levelOffset ) ) {
-                    return std::unexpected( BspParseError::TRUNCATED_DATA );
-                }
+                // === PARANOID ===
+                assertAndThrow( ( ( levelOffset > _bspData.size() ) || ( levelCount > _bspData.size() - levelOffset ) ),
+                                bspParseErrorMessage( BspParseError::TRUNCATED_DATA ) );
+                // ================
 
                 texture._pixels[level].resize( levelCount );
 
@@ -615,8 +632,6 @@ private:
         }
 
         _textures = std::move( textures );
-
-        return {};
     }
 
     // Computes the lightmap atlas from the parsed face geometry.
@@ -813,7 +828,7 @@ private:
     // the face plane in the same quake orientation, the _side field is
     // ignored. Reference validation is all or nothing, one out of range
     // index fails the whole parse.
-    auto buildFaceGeometry() -> std::expected<void, BspParseError> {
+    auto buildFaceGeometry() -> void {
         //
 
         auto geometry = std::vector<BspFaceGeometry>{};
@@ -822,25 +837,26 @@ private:
         for ( size_t i{ 0 }; i < _faces.size(); ++i ) {
             const auto& bspFace = _faces[i];
 
-            // PARANOID
-            // if ( ( bspFace._planeNum < 0 ) || ( static_cast<size_t>( bspFace._planeNum ) >= _planes.size() ) ) {
-            //     return std::unexpected( BspParseError::BAD_REFERENCE );
-            // }
+            // === PARANOID ===
+            assertAndThrow(
+                ( ( bspFace._planeNum < 0 ) || ( static_cast<size_t>( bspFace._planeNum ) >= _planes.size() ) ),
+                bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
 
-            // if ( ( bspFace._texInfo < 0 ) || ( static_cast<size_t>( bspFace._texInfo ) >= _texInfo.size() ) ) {
-            //     return std::unexpected( BspParseError::BAD_REFERENCE );
-            // }
+            assertAndThrow(
+                ( ( bspFace._texInfo < 0 ) || ( static_cast<size_t>( bspFace._texInfo ) >= _texInfo.size() ) ),
+                bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
 
-            // if ( ( bspFace._firstEdge < 0 ) || ( bspFace._numEdges < 0 ) ) {
-            //     return std::unexpected( BspParseError::BAD_REFERENCE );
-            // }
+            assertAndThrow( ( ( bspFace._firstEdge < 0 ) || ( bspFace._numEdges < 0 ) ),
+                            bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+            // ================
 
             const auto firstEdge = static_cast<size_t>( bspFace._firstEdge );
             const auto numEdges = static_cast<size_t>( bspFace._numEdges );
 
-            if ( ( firstEdge > _surfEdges.size() ) || ( numEdges > _surfEdges.size() - firstEdge ) ) {
-                return std::unexpected( BspParseError::BAD_REFERENCE );
-            }
+            // === PARANOID ===
+            assertAndThrow( ( ( firstEdge > _surfEdges.size() ) || ( numEdges > _surfEdges.size() - firstEdge ) ),
+                            bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+            // ================
 
             auto face = BspFaceGeometry{ ._texInfo = bspFace._texInfo };
 
@@ -889,9 +905,10 @@ private:
                     edgeIndex = surfEdge;
                 }
 
-                if ( static_cast<size_t>( edgeIndex ) >= _edges.size() ) {
-                    return std::unexpected( BspParseError::BAD_REFERENCE );
-                }
+                // === PARANOID ===
+                assertAndThrow( ( static_cast<size_t>( edgeIndex ) >= _edges.size() ),
+                                bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+                // ================
 
                 const auto& edge = _edges[static_cast<size_t>( edgeIndex )];
 
@@ -903,9 +920,10 @@ private:
                     vertIndex = static_cast<size_t>( edge._v[0] );
                 }
 
-                if ( vertIndex >= _vertices.size() ) {
-                    return std::unexpected( BspParseError::BAD_REFERENCE );
-                }
+                // === PARANOID ===
+                assertAndThrow( ( vertIndex >= _vertices.size() ),
+                                bspParseErrorMessage( BspParseError::BAD_REFERENCE ) );
+                // ================
 
                 const auto& position = _vertices[vertIndex]._point;
 
@@ -930,8 +948,6 @@ private:
         }
 
         _faceGeometry = std::move( geometry );
-
-        return {};
     }
 
     // Bakes the per-face fan vertex lists into flat triangle lists with

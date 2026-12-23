@@ -70,6 +70,7 @@ struct entity_s {
     int firstleaf;  // for sorting static entities
 
     // FIXME: could turn these into a union
+    // TIRE: Into variant!!!
 
     byte alpha;  //johnfitz -- alpha
     byte scale;
