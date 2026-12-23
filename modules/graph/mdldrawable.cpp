@@ -4,15 +4,16 @@ module;
 #include <cmath>
 #include <cstddef>
 #include <memory>
+#include <format>
 
 #include <vulkan/vulkan.h>
 #include <vulkan/vk_enum_string_helper.h>
 
 export module graph : mdldrawable;
 
+import common;
 import context;
 import image;
-import log;
 import vkresources;
 import models;
 
@@ -88,9 +89,10 @@ private:
             .maxLod = VK_LOD_CLAMP_NONE,
         };
 
-        if ( const auto err = vkCreateSampler( Context::instance().device(), &info, nullptr, &_sampler );
-             err != VK_SUCCESS ) {
-            log::fatal( "MdlDrawable sampler creation failed: {}", string_VkResult( err ) );
+        {
+            const auto err = vkCreateSampler( Context::instance().device(), &info, nullptr, &_sampler );
+            assertAndThrow( err == VK_SUCCESS,
+                            std::format( "MdlDrawable sampler creation failed: {}", string_VkResult( err ) ) );
         }
     }
 
@@ -107,9 +109,10 @@ private:
             .pSetLayouts = &skinLayout,
         };
 
-        if ( const auto err = vkAllocateDescriptorSets( Context::instance().device(), &allocInfo, &_descSet );
-             err != VK_SUCCESS ) {
-            log::fatal( "MdlDrawable descriptor set allocation failed: {}", string_VkResult( err ) );
+        {
+            const auto err = vkAllocateDescriptorSets( Context::instance().device(), &allocInfo, &_descSet );
+            assertAndThrow( err == VK_SUCCESS,
+                            std::format( "MdlDrawable descriptor set allocation failed: {}", string_VkResult( err ) ) );
         }
 
         const auto imageInfo = VkDescriptorImageInfo{

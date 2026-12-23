@@ -17,12 +17,12 @@ module;
 export module models : mdlbuffer;
 
 import algebra;
+import context;
+import log;
+
 import : mdldef;
 import : anorms;
 import : mdl;
-
-import context;
-import log;
 
 namespace tire {
 
