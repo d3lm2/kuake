@@ -238,8 +238,13 @@ export struct PipelineMdl final : Pipeline {
             .pBindings = &textureBind,
         };
 
-        vkCreateDescriptorSetLayout( Context::instance().device(), &textureDescSetCreateInfo, nullptr,
-                                     &_textureDescSetLayout );
+        {
+            const auto err = vkCreateDescriptorSetLayout( Context::instance().device(), &textureDescSetCreateInfo,
+                                                          nullptr, &_textureDescSetLayout );
+            exception::assert(
+                ( err == VK_SUCCESS ),
+                std::format( "failed to create texture descriptor set layout with code {}!", string_VkResult( err ) ) );
+        }
 
         const auto lightsBind = VkDescriptorSetLayoutBinding{
             //
@@ -410,8 +415,9 @@ private:
         {
             const auto err = vkAllocateDescriptorSets( Context::instance().device(), &allocInfo, &_lightsDescSet );
 
-            exception::assert( ( err == VK_SUCCESS ), std::format( "PipelineMdl descriptor set allocation failed: {}",
-                                                                   string_VkResult( err ) ) );
+            exception::assert(
+                ( err == VK_SUCCESS ),
+                std::format( "failed to allocate lights descriptor set with code {}!", string_VkResult( err ) ) );
         }
 
         const auto bufferInfo = VkDescriptorBufferInfo{
@@ -439,7 +445,7 @@ private:
     }
 
 private:
-    VkDescriptorSetLayout _textureDescSetLayout{};
+    VkDescriptorSetLayout _textureDescSetLayout{ VK_NULL_HANDLE };
 
     VkDescriptorSetLayout _lightsDescSetLayout{ VK_NULL_HANDLE };
 

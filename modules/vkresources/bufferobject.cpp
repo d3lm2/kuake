@@ -5,6 +5,7 @@ module;
 #include <exception>
 #include <print>
 #include <utility>
+#include <format>
 
 #include <vulkan/vulkan.h>
 #include <vulkan/vk_enum_string_helper.h>
@@ -14,6 +15,7 @@ module;
 
 export module vkresources : bufferobject;
 
+import common;
 import context;
 
 namespace tire {
@@ -75,8 +77,12 @@ export struct BufferObject final {
             .usage = VMA_MEMORY_USAGE_CPU_ONLY,
         };
 
-        vmaCreateBuffer( Context::instance().allocator(), &bufferCreateInfo, &vmaallocInfo, &_stagingBuffer,
-                         &_stagingAllocation, nullptr );
+        {
+            const auto err = vmaCreateBuffer( Context::instance().allocator(), &bufferCreateInfo, &vmaallocInfo,
+                                              &_stagingBuffer, &_stagingAllocation, nullptr );
+            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create staging buffer with code {}!",
+                                                                   string_VkResult( err ) ) );
+        }
     }
 
     auto initBufer() -> void {
@@ -93,8 +99,12 @@ export struct BufferObject final {
 
             };
 
-            vmaCreateBuffer( Context::instance().allocator(), &bufferCreateInfo, &vmaallocInfo, &_deviceBuffer,
-                             &_deviceAllocation, nullptr );
+            {
+                const auto err = vmaCreateBuffer( Context::instance().allocator(), &bufferCreateInfo, &vmaallocInfo,
+                                                  &_deviceBuffer, &_deviceAllocation, nullptr );
+                exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create device buffer with code {}!",
+                                                                       string_VkResult( err ) ) );
+            }
         }
     }
 
@@ -120,7 +130,11 @@ export struct BufferObject final {
         auto* allocator = Context::instance().allocator();
 
         void* mappedPtr{};
-        vmaMapMemory( allocator, _stagingAllocation, &mappedPtr );
+        {
+            const auto err = vmaMapMemory( allocator, _stagingAllocation, &mappedPtr );
+            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to map staging buffer memory with code {}!",
+                                                                   string_VkResult( err ) ) );
+        }
 
         char* offsettedPtr = static_cast<char*>( mappedPtr ) + offset;
 

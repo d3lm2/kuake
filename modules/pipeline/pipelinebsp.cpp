@@ -3,6 +3,7 @@ module;
 #include <array>
 #include <cstddef>
 #include <vector>
+#include <format>
 
 #include <vulkan/vulkan.h>
 #include <vulkan/vulkan_core.h>
@@ -10,6 +11,7 @@ module;
 
 export module pipeline : pipelinebsp;
 
+import common;
 import context;
 import log;
 import program;
@@ -267,10 +269,12 @@ export struct PipelineBsp final : Pipeline {
             .bindingCount = static_cast<uint32_t>( bindings.size() ),     .pBindings = bindings.data(),
         };
 
-        if ( const auto err = vkCreateDescriptorSetLayout( Context::instance().device(), &textureDescSetCreateInfo,
-                                                           nullptr, &_textureDescSetLayout );
-             err != VK_SUCCESS ) {
-            log::fatal( "PipelineBsp descriptor set layout creation failed: {}", string_VkResult( err ) );
+        {
+            const auto err = vkCreateDescriptorSetLayout( Context::instance().device(), &textureDescSetCreateInfo,
+                                                          nullptr, &_textureDescSetLayout );
+            exception::assert(
+                ( err == VK_SUCCESS ),
+                std::format( "failed to create texture descriptor set layout with code {}!", string_VkResult( err ) ) );
         }
 
         const auto descSetLayouts = std::array<VkDescriptorSetLayout, 1>{ _textureDescSetLayout };
@@ -295,10 +299,11 @@ export struct PipelineBsp final : Pipeline {
             .pPushConstantRanges = pushConstantRanges.data(),
         };
 
-        if ( const auto err =
-                 vkCreatePipelineLayout( Context::instance().device(), &pipelineLayoutInfo, nullptr, &_layout );
-             err != VK_SUCCESS ) {
-            log::fatal( "failed to create pipeline layout with code {}!", string_VkResult( err ) );
+        {
+            const auto err =
+                vkCreatePipelineLayout( Context::instance().device(), &pipelineLayoutInfo, nullptr, &_layout );
+            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create pipeline layout with code {}!",
+                                                                   string_VkResult( err ) ) );
         }
 
         auto renderingInfo = VkPipelineRenderingCreateInfo{ VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO };
@@ -329,10 +334,11 @@ export struct PipelineBsp final : Pipeline {
             .basePipelineIndex = -1,
         };
 
-        if ( const auto err = vkCreateGraphicsPipelines( Context::instance().device(), VK_NULL_HANDLE, 1, &pipelineInfo,
-                                                         nullptr, &_pipeline );
-             err != VK_SUCCESS ) {
-            log::fatal( "failed to create graphics pipeline with code {}!", string_VkResult( err ) );
+        {
+            const auto err = vkCreateGraphicsPipelines( Context::instance().device(), VK_NULL_HANDLE, 1, &pipelineInfo,
+                                                        nullptr, &_pipeline );
+            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create graphics pipeline with code {}!",
+                                                                   string_VkResult( err ) ) );
         }
     }
 

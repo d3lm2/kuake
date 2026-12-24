@@ -4,6 +4,7 @@ module;
 #include <cstddef>
 #include <cstring>
 #include <vector>
+#include <format>
 
 #include <vulkan/vulkan.h>
 #include <vulkan/vulkan_core.h>
@@ -13,6 +14,7 @@ module;
 
 export module pipeline : pipelineforwardlight;
 
+import common;
 import context;
 import log;
 import program;
@@ -244,10 +246,12 @@ public:
             .pBindings = &lightsBind,
         };
 
-        if ( const auto err = vkCreateDescriptorSetLayout( Context::instance().device(), &lightsDescSetCreateInfo,
-                                                           nullptr, &_lightsDescSetLayout );
-             err != VK_SUCCESS ) {
-            log::fatal( "failed to create lights descriptor set layout with code {}!", string_VkResult( err ) );
+        {
+            const auto err = vkCreateDescriptorSetLayout( Context::instance().device(), &lightsDescSetCreateInfo,
+                                                          nullptr, &_lightsDescSetLayout );
+            exception::assert(
+                ( err == VK_SUCCESS ),
+                std::format( "failed to create lights descriptor set layout with code {}!", string_VkResult( err ) ) );
         }
 
         std::array<VkDescriptorSetLayout, 1> descSetLayouts{ _lightsDescSetLayout };
@@ -272,10 +276,11 @@ public:
             .pPushConstantRanges = pushConstantRanges.data(),
         };
 
-        if ( const auto err =
-                 vkCreatePipelineLayout( Context::instance().device(), &pipelineLayoutInfo, nullptr, &_layout );
-             err != VK_SUCCESS ) {
-            log::fatal( "failed to create pipeline layout with code {}!", string_VkResult( err ) );
+        {
+            const auto err =
+                vkCreatePipelineLayout( Context::instance().device(), &pipelineLayoutInfo, nullptr, &_layout );
+            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create pipeline layout with code {}!",
+                                                                   string_VkResult( err ) ) );
         }
 
         auto renderingInfo = VkPipelineRenderingCreateInfo{ VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO };
@@ -306,10 +311,11 @@ public:
             .basePipelineIndex = -1,
         };
 
-        if ( const auto err = vkCreateGraphicsPipelines( Context::instance().device(), VK_NULL_HANDLE, 1, &pipelineInfo,
-                                                         nullptr, &_pipeline );
-             err != VK_SUCCESS ) {
-            log::fatal( "failed to create graphics pipeline with code {}!", string_VkResult( err ) );
+        {
+            const auto err = vkCreateGraphicsPipelines( Context::instance().device(), VK_NULL_HANDLE, 1, &pipelineInfo,
+                                                        nullptr, &_pipeline );
+            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create graphics pipeline with code {}!",
+                                                                   string_VkResult( err ) ) );
         }
 
         initLightsUbo();
@@ -357,10 +363,11 @@ private:
             .usage = VMA_MEMORY_USAGE_CPU_TO_GPU,
         };
 
-        if ( const auto err = vmaCreateBuffer( Context::instance().allocator(), &bufferInfo, &allocInfo, &_lightsBuffer,
-                                               &_lightsAllocation, nullptr );
-             err != VK_SUCCESS ) {
-            log::fatal( "failed to create lights UBO buffer with code {}!", string_VkResult( err ) );
+        {
+            const auto err = vmaCreateBuffer( Context::instance().allocator(), &bufferInfo, &allocInfo, &_lightsBuffer,
+                                              &_lightsAllocation, nullptr );
+            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create lights UBO buffer with code {}!",
+                                                                   string_VkResult( err ) ) );
         }
 
         auto allocationInfo = VmaAllocationInfo{};
@@ -382,9 +389,10 @@ private:
             .pSetLayouts = &_lightsDescSetLayout,
         };
 
-        if ( const auto err = vkAllocateDescriptorSets( Context::instance().device(), &allocInfo, &_lightsDescSet );
-             err != VK_SUCCESS ) {
-            log::fatal( "PipelineForwardLight descriptor set allocation failed: {}", string_VkResult( err ) );
+        {
+            const auto err = vkAllocateDescriptorSets( Context::instance().device(), &allocInfo, &_lightsDescSet );
+            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to allocate lights descriptor set with code {}!",
+                                                                   string_VkResult( err ) ) );
         }
 
         const auto bufferInfo = VkDescriptorBufferInfo{

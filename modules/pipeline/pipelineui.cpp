@@ -201,8 +201,13 @@ export struct PipelineUi final : Pipeline {
             .pBindings = &textureBind,
         };
 
-        vkCreateDescriptorSetLayout( Context::instance().device(), &textureDescSetCreateInfo, nullptr,
-                                     &_textureDescSetLayout );
+        {
+            const auto err = vkCreateDescriptorSetLayout( Context::instance().device(), &textureDescSetCreateInfo,
+                                                          nullptr, &_textureDescSetLayout );
+            exception::assert(
+                ( err == VK_SUCCESS ),
+                std::format( "failed to create texture descriptor set layout with code {}!", string_VkResult( err ) ) );
+        }
 
         std::array<VkDescriptorSetLayout, 1> descSetLayouts{ _textureDescSetLayout };
 
@@ -226,10 +231,11 @@ export struct PipelineUi final : Pipeline {
             .pPushConstantRanges = constants.data(),
         };
 
-        if ( const auto err =
-                 vkCreatePipelineLayout( Context::instance().device(), &pipelineLayoutInfo, nullptr, &_layout );
-             err != VK_SUCCESS ) {
-            log::fatal( "failed to create pipeline layout with code {}!", string_VkResult( err ) );
+        {
+            const auto err =
+                vkCreatePipelineLayout( Context::instance().device(), &pipelineLayoutInfo, nullptr, &_layout );
+            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create pipeline layout with code {}!",
+                                                                   string_VkResult( err ) ) );
         }
 
         auto renderingInfo = VkPipelineRenderingCreateInfo{ VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO };

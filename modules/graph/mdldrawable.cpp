@@ -91,8 +91,8 @@ private:
 
         {
             const auto err = vkCreateSampler( Context::instance().device(), &info, nullptr, &_sampler );
-            exception::require( err == VK_SUCCESS,
-                            std::format( "MdlDrawable sampler creation failed: {}", string_VkResult( err ) ) );
+            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create sampler with code {}!",
+                                                                   string_VkResult( err ) ) );
         }
     }
 
@@ -111,8 +111,8 @@ private:
 
         {
             const auto err = vkAllocateDescriptorSets( Context::instance().device(), &allocInfo, &_descSet );
-            exception::require( err == VK_SUCCESS,
-                            std::format( "MdlDrawable descriptor set allocation failed: {}", string_VkResult( err ) ) );
+            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to allocate descriptor set with code {}!",
+                                                                   string_VkResult( err ) ) );
         }
 
         const auto imageInfo = VkDescriptorImageInfo{

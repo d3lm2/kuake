@@ -2,6 +2,7 @@ module;
 
 #include <array>
 #include <vector>
+#include <format>
 
 #include <vulkan/vulkan.h>
 #include <vulkan/vulkan_core.h>
@@ -9,6 +10,7 @@ module;
 
 export module pipeline : pipelinearraymesh;
 
+import common;
 import context;
 import log;
 import program;
@@ -223,10 +225,11 @@ export struct PipelineArrayMesh final : Pipeline {
             .pPushConstantRanges = pushConstantRanges.data(),
         };
 
-        if ( const auto err =
-                 vkCreatePipelineLayout( Context::instance().device(), &pipelineLayoutInfo, nullptr, &_layout );
-             err != VK_SUCCESS ) {
-            log::fatal( "failed to create pipeline layout with code {}!", string_VkResult( err ) );
+        {
+            const auto err =
+                vkCreatePipelineLayout( Context::instance().device(), &pipelineLayoutInfo, nullptr, &_layout );
+            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create pipeline layout with code {}!",
+                                                                   string_VkResult( err ) ) );
         }
 
         auto renderingInfo = VkPipelineRenderingCreateInfo{ VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO };
@@ -257,10 +260,11 @@ export struct PipelineArrayMesh final : Pipeline {
             .basePipelineIndex = -1,
         };
 
-        if ( const auto err = vkCreateGraphicsPipelines( Context::instance().device(), VK_NULL_HANDLE, 1, &pipelineInfo,
-                                                         nullptr, &_pipeline );
-             err != VK_SUCCESS ) {
-            log::fatal( "failed to create graphics pipeline with code {}!", string_VkResult( err ) );
+        {
+            const auto err = vkCreateGraphicsPipelines( Context::instance().device(), VK_NULL_HANDLE, 1, &pipelineInfo,
+                                                        nullptr, &_pipeline );
+            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create graphics pipeline with code {}!",
+                                                                   string_VkResult( err ) ) );
         }
     }
 };
