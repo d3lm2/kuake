@@ -131,8 +131,8 @@ private:
         {
             const auto err = vmaCreateBuffer( Context::instance().allocator(), &bufferInfo, &vmaallocInfo, &buffer,
                                               &_bufferAllocation, nullptr );
-            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create staging buffer with code {}!",
-                                                                   string_VkResult( err ) ) );
+            exception::assert( ( err == VK_SUCCESS ), [&]{ return std::format( "failed to create staging buffer with code {}!",
+                                                                               string_VkResult( err ) ); } );
         }
     }
 
@@ -140,8 +140,8 @@ private:
         void* mappedPtr{};
         {
             const auto err = vmaMapMemory( Context::instance().allocator(), _bufferAllocation, &mappedPtr );
-            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to map staging buffer memory with code {}!",
-                                                                   string_VkResult( err ) ) );
+            exception::assert( ( err == VK_SUCCESS ), [&]{ return std::format( "failed to map staging buffer memory with code {}!",
+                                                                               string_VkResult( err ) ); } );
         }
 
         std::memcpy( mappedPtr, data, size );
@@ -175,8 +175,8 @@ private:
         {
             const auto err = vmaCreateImage( Context::instance().allocator(), &imgCreateInfo, &allocCreateInfo, &_image,
                                              &_imageAllocation, nullptr );
-            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create device image with code {}!",
-                                                                   string_VkResult( err ) ) );
+            exception::assert( ( err == VK_SUCCESS ), [&]{ return std::format( "failed to create device image with code {}!",
+                                                                               string_VkResult( err ) ); } );
         }
     }
 
@@ -322,8 +322,8 @@ private:
 
         {
             const auto err = vkCreateImageView( Context::instance().device(), &imageinfo, nullptr, &_imageView );
-            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create image view with code {}!",
-                                                                   string_VkResult( err ) ) );
+            exception::assert( ( err == VK_SUCCESS ), [&]{ return std::format( "failed to create image view with code {}!",
+                                                                               string_VkResult( err ) ); } );
         }
     }
 

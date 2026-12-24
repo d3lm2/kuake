@@ -100,7 +100,7 @@ public:
         try {
             _progData = std::make_shared<ProgData>( std::move( progsBytes ) );
         } catch ( const exception::bad_value& e ) {
-            exception::assert( false, std::format( "bad value exception caught, message:\n{}", e.what() ) );
+            exception::assert( false, [&]{ return std::format( "bad value exception caught, message:\n{}", e.what() ); } );
         }
 
         _vm._progData = _progData;

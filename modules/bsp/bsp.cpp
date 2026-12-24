@@ -83,11 +83,12 @@ public:
         : _bspData{ std::move( bspData ) } {
         //
         // Reads BSP header blob and validates the data size and version.
-        exception::require( ( _bspData.size() >= sizeof( BspHeader ) ), "data is smaller than the BSP header" );
+        exception::require( ( _bspData.size() >= sizeof( BspHeader ) ),
+                            [&] { return "data is smaller than the BSP header"; } );
 
         std::memcpy( &_bspHeader, _bspData.data(), sizeof( _bspHeader ) );
 
-        exception::require( ( _bspHeader._version == d_bspVersion ), "unsupported BSP version" );
+        exception::require( ( _bspHeader._version == d_bspVersion ), [&] { return "unsupported BSP version"; } );
 
         // Reads bsp lumps.
         const auto rawLumps = readRawLumps();
@@ -101,7 +102,7 @@ public:
 
         // The world hull root must address a clipnode or a leaf contents.
         exception::require( ( ( worldRoot < 0 ) || ( static_cast<size_t>( worldRoot ) < _clipNodes.size() ) ),
-                            "world hull root is outside clip nodes" );
+                            [&] { return "world hull root is outside clip nodes"; } );
 
         // Process data.
         readTextures();
@@ -386,7 +387,7 @@ private:
                 // === PARANOID ===
                 exception::require(
                     ( ( node._planeNum >= 0 ) && ( static_cast<size_t>( node._planeNum ) < _planes.size() ) ),
-                    "node plane index is out of range" );
+                    [] { return "node plane index is out of range"; } );
                 // ================
             }
         }
@@ -409,13 +410,13 @@ private:
                 // === PARANOID ===
                 exception::require(
                     ( ( clipNode._planeNum >= 0 ) && ( static_cast<size_t>( clipNode._planeNum ) < _planes.size() ) ),
-                    "clip node plane index is out of range" );
+                    [&] { return "clip node plane index is out of range"; } );
                 // ================
 
                 for ( const auto child : clipNode._children ) {
                     // === PARANOID ===
                     exception::require( ( ( child < 0 ) || ( static_cast<size_t>( child ) < _clipNodes.size() ) ),
-                                        "clip node child index is out of range" );
+                                        [&] { return "clip node child index is out of range"; } );
                     // ================
                 }
             }
@@ -454,7 +455,7 @@ private:
             for ( const auto& model : _models ) {
                 // === PARANOID ===
                 exception::require( ( ( model._firstFace >= 0 ) && ( model._numFaces >= 0 ) ),
-                                    "model face range is negative" );
+                                    [&] { return "model face range is negative"; } );
                 // ================
 
                 const auto firstFace = static_cast<size_t>( model._firstFace );
@@ -462,14 +463,14 @@ private:
 
                 // === PARANOID ===
                 exception::require( ( ( firstFace <= _faces.size() ) && ( numFaces <= ( _faces.size() - firstFace ) ) ),
-                                    "model face range exceeds faces lump" );
+                                    [&] { return "model face range exceeds faces lump"; } );
                 // ================
             }
 
             // A map without any model carries no collision at all.
             //
             // === PARANOID ===
-            exception::require( ( !_models.empty() ), "models lump is empty" );
+            exception::require( ( !_models.empty() ), [&] { return "models lump is empty"; } );
             // ================
         }
 
@@ -484,9 +485,9 @@ private:
 
         // === PARANOID ===
         exception::require( ( ( lump._offset <= _bspData.size() ) && ( lump._size <= _bspData.size() - lump._offset ) ),
-                            "miptex lump exceeds data bounds" );
+                            [&] { return "miptex lump exceeds data bounds"; } );
 
-        exception::require( lump._size >= sizeof( int32_t ), "miptex lump is missing texture count" );
+        exception::require( lump._size >= sizeof( int32_t ), [&] { return "miptex lump is missing texture count"; } );
         // ================
 
         auto directory = BspMiptexLump{};
@@ -494,14 +495,14 @@ private:
 
         // === PARANOID ===
         exception::require( ( ( directory._numMiptex >= 0 ) && ( directory._numMiptex <= d_maxMapTextures ) ),
-                            "miptex texture count is out of range" );
+                            [&] { return "miptex texture count is out of range"; } );
         // ================
 
         const auto offsetsSize = static_cast<size_t>( directory._numMiptex ) * sizeof( int32_t );
 
         // === PARANOID ===
         exception::require( ( sizeof( int32_t ) + offsetsSize ) <= lump._size,
-                            "miptex offset table exceeds lump bounds" );
+                            [&] { return "miptex offset table exceeds lump bounds"; } );
         // ================
 
         directory._dataOfs.resize( static_cast<size_t>( directory._numMiptex ) );
@@ -527,7 +528,7 @@ private:
             // === PARANOID ===
             exception::require(
                 ( ( miptexOffset <= _bspData.size() ) && ( sizeof( Miptex ) <= _bspData.size() - miptexOffset ) ),
-                "miptex header exceeds data bounds" );
+                [&] { return "miptex header exceeds data bounds"; } );
             // ================
 
             auto miptex = Miptex{};
@@ -565,7 +566,7 @@ private:
                 // === PARANOID ===
                 exception::require(
                     ( ( levelOffset <= _bspData.size() ) && ( levelCount <= _bspData.size() - levelOffset ) ),
-                    "mip level pixels exceed data bounds" );
+                    [&] { return "mip level pixels exceed data bounds"; } );
                 // ================
 
                 textures[i]._pixels[level].resize( levelCount );
@@ -681,7 +682,7 @@ private:
             // A block wider than the atlas cannot be placed at all, the map
             // data is broken beyond what this renderer accepts.
             exception::require( ( block._smax <= d_bspAtlasWidth ),
-                                std::format( "face {} lightmap is wider than atlas", i ) );
+                                [&] { return std::format( "face {} lightmap is wider than atlas", i ); } );
 
             // Shelf packing: roll over to the next shelf row when the block
             // does not fit the remaining shelf width.
@@ -730,7 +731,7 @@ private:
             const auto sampleEnd = static_cast<int64_t>( block._lightOffset ) + sampleCount;
 
             exception::require( ( sampleEnd <= static_cast<int64_t>( _lightData.size() ) ),
-                                std::format( "face {} lightmap samples exceed lighting lump", i ) );
+                                [&] { return std::format( "face {} lightmap samples exceed lighting lump", i ); } );
 
             for ( size_t row{ 0 }; row < block._tmax; ++row ) {
                 const auto srcBase = static_cast<size_t>( block._lightOffset ) + row * block._smax;
@@ -780,14 +781,14 @@ private:
             // === PARANOID ===
             exception::require(
                 ( ( bspFace._planeNum >= 0 ) && ( static_cast<size_t>( bspFace._planeNum ) < _planes.size() ) ),
-                "face plane index is out of range" );
+                [&] { return "face plane index is out of range"; } );
 
             exception::require(
                 ( ( bspFace._texInfo >= 0 ) && ( static_cast<size_t>( bspFace._texInfo ) < _texInfo.size() ) ),
-                "face texture info index is out of range" );
+                [&] { return "face texture info index is out of range"; } );
 
             exception::require( ( ( bspFace._firstEdge >= 0 ) && ( bspFace._numEdges >= 0 ) ),
-                                "face edge range is negative" );
+                                [&] { return "face edge range is negative"; } );
             // ================
 
             const auto firstEdge = static_cast<size_t>( bspFace._firstEdge );
@@ -795,7 +796,7 @@ private:
 
             // === PARANOID ===
             exception::require( ( ( firstEdge <= _surfEdges.size() ) && ( numEdges <= _surfEdges.size() - firstEdge ) ),
-                                "face edge range exceeds surfedges lump" );
+                                [&] { return "face edge range exceeds surfedges lump"; } );
             // ================
 
             auto face = BspFaceGeometry{ ._texInfo = bspFace._texInfo };
@@ -841,7 +842,8 @@ private:
                 const auto edgeIndex = std::abs( surfEdge );
 
                 // === PARANOID ===
-                exception::require( ( edgeIndex < _edges.size() ), "surface edge index is out of range" );
+                exception::require( ( edgeIndex < _edges.size() ),
+                                    [&] { return "surface edge index is out of range"; } );
                 // ================
 
                 const auto& edge = _edges[static_cast<size_t>( edgeIndex )];
@@ -855,7 +857,8 @@ private:
                 }
 
                 // === PARANOID ===
-                exception::require( ( vertIndex < _vertices.size() ), "edge vertex index is out of range" );
+                exception::require( ( vertIndex < _vertices.size() ),
+                                    [&] { return "edge vertex index is out of range"; } );
                 // ================
 
                 const auto& position = _vertices[vertIndex]._point;

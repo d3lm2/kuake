@@ -82,8 +82,8 @@ export struct VKSurface {
             const auto err = vkGetPhysicalDeviceSurfaceCapabilitiesKHR( device_->physicalDevice(), surface_,
                                                                         &surfaceCapabilities_ );
             exception::assert( ( err == VK_SUCCESS ),
-                               std::format( "failed to obtain surface capabilities with code {}!",
-                                            string_VkResult( err ) ) );
+                               [&]{ return std::format( "failed to obtain surface capabilities with code {}!",
+                                                        string_VkResult( err ) ); } );
         }
 
         currentExtent_ = surfaceCapabilities_.currentExtent;
@@ -100,22 +100,22 @@ protected:
             const auto err = vkGetPhysicalDeviceSurfaceSupportKHR(
                 device_->physicalDevice(), device_->graphicsFamilyQueueId(), surface_, &presentSupport );
             exception::assert( ( err == VK_SUCCESS ),
-                               std::format( "failed to get device surface support for presentation with code {}!",
-                                            string_VkResult( err ) ) );
+                               [&]{ return std::format( "failed to get device surface support for presentation with code {}!",
+                                                        string_VkResult( err ) ); } );
         }
 
         //
         exception::assert( ( presentSupport != VK_FALSE ),
-                           "queue with VK_QUEUE_GRAPHICS_BIT not support present! Maybe check "
-                           "another queue family?" );
+                           [&]{ return "queue with VK_QUEUE_GRAPHICS_BIT not support present! Maybe check "
+                                       "another queue family?"; } );
 
         // Physical device surface capabilities
         {
             const auto err = vkGetPhysicalDeviceSurfaceCapabilitiesKHR( device_->physicalDevice(), surface_,
                                                                         &surfaceCapabilities_ );
             exception::assert( ( err == VK_SUCCESS ),
-                               std::format( "failed to obtain surface capabilities with code {}!",
-                                            string_VkResult( err ) ) );
+                               [&]{ return std::format( "failed to obtain surface capabilities with code {}!",
+                                                        string_VkResult( err ) ); } );
         }
         log::debug(
             "physical device surface capabilities acquire "
@@ -132,8 +132,8 @@ protected:
             const auto err =
                 vkGetPhysicalDeviceSurfaceFormatsKHR( device_->physicalDevice(), surface_, &formatCount, nullptr );
             exception::assert( ( err == VK_SUCCESS ),
-                               std::format( "failed to obtain physical device surface formats count with code {}!",
-                                            string_VkResult( err ) ) );
+                               [&]{ return std::format( "failed to obtain physical device surface formats count with code {}!",
+                                                        string_VkResult( err ) ); } );
         }
         log::debug(
             "physical device surface formats count obtain "
@@ -148,8 +148,8 @@ protected:
             const auto err = vkGetPhysicalDeviceSurfaceFormatsKHR( device_->physicalDevice(), surface_, &formatCount,
                                                                    surfaceFormats_.data() );
             exception::assert( ( err == VK_SUCCESS ),
-                               std::format( "failed to acquire physical device surface formats with code {}!",
-                                            string_VkResult( err ) ) );
+                               [&]{ return std::format( "failed to acquire physical device surface formats with code {}!",
+                                                        string_VkResult( err ) ); } );
         }
         log::debug(
             "physical device surface formats acquire "
@@ -165,8 +165,8 @@ protected:
             const auto err = vkGetPhysicalDeviceSurfacePresentModesKHR( device_->physicalDevice(), surface_,
                                                                         &presentModeCount, nullptr );
             exception::assert( ( err == VK_SUCCESS ),
-                               std::format( "failed to obtain physical device present modes count with code {}!",
-                                            string_VkResult( err ) ) );
+                               [&]{ return std::format( "failed to obtain physical device present modes count with code {}!",
+                                                        string_VkResult( err ) ); } );
         }
         log::debug(
             "physical device present modes count obtain "
@@ -181,8 +181,8 @@ protected:
             const auto err = vkGetPhysicalDeviceSurfacePresentModesKHR( device_->physicalDevice(), surface_,
                                                                         &presentModeCount, presentModes_.data() );
             exception::assert( ( err == VK_SUCCESS ),
-                               std::format( "failed to acquire physical device present modes with code {}!",
-                                            string_VkResult( err ) ) );
+                               [&]{ return std::format( "failed to acquire physical device present modes with code {}!",
+                                                        string_VkResult( err ) ); } );
         }
         log::debug( "physical device present modes acquire success!" );
 

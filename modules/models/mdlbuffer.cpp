@@ -197,8 +197,8 @@ private:
         {
             const auto err = vmaCreateBuffer( allocator, &stagingBufferInfo, &stagingAllocInfo, &_stagingBuffer,
                                               &_stagingAllocation, nullptr );
-            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create staging buffer with code {}!",
-                                                                   string_VkResult( err ) ) );
+            exception::assert( ( err == VK_SUCCESS ), [&]{ return std::format( "failed to create staging buffer with code {}!",
+                                                                               string_VkResult( err ) ); } );
         }
 
         auto stagingMappedInfo = VmaAllocationInfo{};
@@ -221,8 +221,8 @@ private:
         {
             const auto err = vmaCreateBuffer( allocator, &deviceBufferInfo, &deviceAllocInfo, &_deviceBuffer,
                                               &_deviceAllocation, nullptr );
-            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create device buffer with code {}!",
-                                                                   string_VkResult( err ) ) );
+            exception::assert( ( err == VK_SUCCESS ), [&]{ return std::format( "failed to create device buffer with code {}!",
+                                                                               string_VkResult( err ) ); } );
         }
 
         return stagingMappedInfo.pMappedData;
@@ -269,8 +269,8 @@ private:
 
                     exception::assert(
                         vertexIndex < numVerts,
-                        std::format( "triangle {} corner {} vertex index {} out of range, numVerts is {}", triIndex,
-                                     corner, vertexIndex, numVerts ) );
+                        [&]{ return std::format( "triangle {} corner {} vertex index {} out of range, numVerts is {}", triIndex,
+                                                 corner, vertexIndex, numVerts ); } );
 
                     const auto& packed = pose._verts[vertexIndex];
 
@@ -327,8 +327,8 @@ private:
                 const auto vertexIndex = static_cast<size_t>( triangle._vertex[corner] );
 
                 exception::assert( vertexIndex < numVerts,
-                                   std::format( "triangle {} corner {} vertex index {} out of range, numVerts is {}",
-                                                triIndex, corner, vertexIndex, numVerts ) );
+                                   [&]{ return std::format( "triangle {} corner {} vertex index {} out of range, numVerts is {}",
+                                                            triIndex, corner, vertexIndex, numVerts ); } );
 
                 auto texCoord = texCoords[vertexIndex];
 

@@ -46,8 +46,8 @@ concept MessageFactory = std::invocable<F> && ( std::convertible_to<std::invoke_
                                                 std::convertible_to<std::invoke_result_t<F>, std::string_view> );
 ;
 
-template <MessageFactory FUNC>
-export auto require( bool condition, FUNC&& func, exception::ErrCode code = exception::ErrCode::UNDEIFNED ) -> void {
+export template <MessageFactory FUNC>
+auto require( bool condition, FUNC&& func, exception::ErrCode code = exception::ErrCode::UNDEIFNED ) -> void {
     //
 
     if ( !condition ) [[unlikely]] {
@@ -56,8 +56,8 @@ export auto require( bool condition, FUNC&& func, exception::ErrCode code = exce
     }
 }
 
-template <MessageFactory FUNC>
-export auto assert( bool condition, FUNC&& func ) -> void {
+export template <MessageFactory FUNC>
+auto assert( bool condition, FUNC&& func ) -> void {
     //
 
     if ( !condition ) [[unlikely]] {

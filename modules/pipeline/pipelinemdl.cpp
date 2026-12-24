@@ -243,7 +243,7 @@ export struct PipelineMdl final : Pipeline {
                                                           nullptr, &_textureDescSetLayout );
             exception::assert(
                 ( err == VK_SUCCESS ),
-                std::format( "failed to create texture descriptor set layout with code {}!", string_VkResult( err ) ) );
+                [&]{ return std::format( "failed to create texture descriptor set layout with code {}!", string_VkResult( err ) ); } );
         }
 
         const auto lightsBind = VkDescriptorSetLayoutBinding{
@@ -268,7 +268,7 @@ export struct PipelineMdl final : Pipeline {
                                                           nullptr, &_lightsDescSetLayout );
             exception::assert(
                 ( err == VK_SUCCESS ),
-                std::format( "failed to create lights descriptor set layout with code {}!", string_VkResult( err ) ) );
+                [&]{ return std::format( "failed to create lights descriptor set layout with code {}!", string_VkResult( err ) ); } );
         }
 
         std::array<VkDescriptorSetLayout, 2> descSetLayouts{ _textureDescSetLayout, _lightsDescSetLayout };
@@ -296,8 +296,8 @@ export struct PipelineMdl final : Pipeline {
         {
             const auto err =
                 vkCreatePipelineLayout( Context::instance().device(), &pipelineLayoutInfo, nullptr, &_layout );
-            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create pipeline layout with code {}!",
-                                                                   string_VkResult( err ) ) );
+            exception::assert( ( err == VK_SUCCESS ), [&]{ return std::format( "failed to create pipeline layout with code {}!",
+                                                                               string_VkResult( err ) ); } );
         }
 
         auto renderingInfo = VkPipelineRenderingCreateInfo{ VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO };
@@ -331,8 +331,8 @@ export struct PipelineMdl final : Pipeline {
         {
             const auto err = vkCreateGraphicsPipelines( Context::instance().device(), VK_NULL_HANDLE, 1, &pipelineInfo,
                                                         nullptr, &_pipeline );
-            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create graphics pipeline with code {}!",
-                                                                   string_VkResult( err ) ) );
+            exception::assert( ( err == VK_SUCCESS ), [&]{ return std::format( "failed to create graphics pipeline with code {}!",
+                                                                               string_VkResult( err ) ); } );
         }
 
         initLightsUbo();
@@ -385,8 +385,8 @@ private:
         {
             const auto err = vmaCreateBuffer( Context::instance().allocator(), &bufferInfo, &allocInfo, &_lightsBuffer,
                                               &_lightsAllocation, nullptr );
-            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create lights UBO buffer with code {}!",
-                                                                   string_VkResult( err ) ) );
+            exception::assert( ( err == VK_SUCCESS ), [&]{ return std::format( "failed to create lights UBO buffer with code {}!",
+                                                                               string_VkResult( err ) ); } );
         }
 
         auto allocationInfo = VmaAllocationInfo{};
@@ -413,7 +413,7 @@ private:
 
             exception::assert(
                 ( err == VK_SUCCESS ),
-                std::format( "failed to allocate lights descriptor set with code {}!", string_VkResult( err ) ) );
+                [&]{ return std::format( "failed to allocate lights descriptor set with code {}!", string_VkResult( err ) ); } );
         }
 
         const auto bufferInfo = VkDescriptorBufferInfo{

@@ -76,7 +76,7 @@ export struct Program final {
 
                 if ( !bytecode.has_value() ) {
                     endCompile();
-                    exception::assert( bytecode.has_value(), "Compilation failed!" );
+                    exception::assert( bytecode.has_value(), [&]{ return "Compilation failed!"; } );
                 }
 
                 push( stage, bytecode.value() );
@@ -84,7 +84,7 @@ export struct Program final {
 
             endCompile();
         } else {
-            exception::assert( false, "Unknown program source type!" );
+            exception::assert( false, [&]{ return "Unknown program source type!"; } );
         }
     };
 

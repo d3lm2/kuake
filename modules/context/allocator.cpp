@@ -74,7 +74,7 @@ VMAllocator::VMAllocator( const VKInstance* instance, const VKDevice* device ) {
     {
         const auto err = vmaCreateAllocator( &allocatorCreateInfo, &allocator_ );
         exception::assert( ( err == VK_SUCCESS ),
-                           std::format( "failed to create allocator with code {}!", string_VkResult( err ) ) );
+                           [&]{ return std::format( "failed to create allocator with code {}!", string_VkResult( err ) ); } );
     }
 }
 

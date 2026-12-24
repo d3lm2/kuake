@@ -61,7 +61,7 @@ protected:
 
         auto data = _paks->getLump( levelName );
 
-        exception::require( data.has_value(), std::format( "level entry {} not found in loaded paks", levelName ) );
+        exception::require( data.has_value(), [&]{ return std::format( "level entry {} not found in loaded paks", levelName ); } );
 
         _level = std::make_unique<Bsp>( std::move( *data ) );
     }

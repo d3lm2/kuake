@@ -575,8 +575,8 @@ private:
 
         {
             const auto err = vkAllocateDescriptorSets( Context::instance().device(), &texallocInfo, &_fontDescSet );
-            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to allocate font descriptor set with code {}!",
-                                                                   string_VkResult( err ) ) );
+            exception::assert( ( err == VK_SUCCESS ), [&]{ return std::format( "failed to allocate font descriptor set with code {}!",
+                                                                               string_VkResult( err ) ); } );
         }
 
         const auto textureImageDescInfo = VkDescriptorImageInfo{

@@ -80,8 +80,8 @@ export struct BufferObject final {
         {
             const auto err = vmaCreateBuffer( Context::instance().allocator(), &bufferCreateInfo, &vmaallocInfo,
                                               &_stagingBuffer, &_stagingAllocation, nullptr );
-            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create staging buffer with code {}!",
-                                                                   string_VkResult( err ) ) );
+            exception::assert( ( err == VK_SUCCESS ), [&]{ return std::format( "failed to create staging buffer with code {}!",
+                                                                               string_VkResult( err ) ); } );
         }
     }
 
@@ -102,8 +102,8 @@ export struct BufferObject final {
             {
                 const auto err = vmaCreateBuffer( Context::instance().allocator(), &bufferCreateInfo, &vmaallocInfo,
                                                   &_deviceBuffer, &_deviceAllocation, nullptr );
-                exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create device buffer with code {}!",
-                                                                       string_VkResult( err ) ) );
+                exception::assert( ( err == VK_SUCCESS ), [&]{ return std::format( "failed to create device buffer with code {}!",
+                                                                                   string_VkResult( err ) ); } );
             }
         }
     }
@@ -132,8 +132,8 @@ export struct BufferObject final {
         void* mappedPtr{};
         {
             const auto err = vmaMapMemory( allocator, _stagingAllocation, &mappedPtr );
-            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to map staging buffer memory with code {}!",
-                                                                   string_VkResult( err ) ) );
+            exception::assert( ( err == VK_SUCCESS ), [&]{ return std::format( "failed to map staging buffer memory with code {}!",
+                                                                               string_VkResult( err ) ); } );
         }
 
         char* offsettedPtr = static_cast<char*>( mappedPtr ) + offset;

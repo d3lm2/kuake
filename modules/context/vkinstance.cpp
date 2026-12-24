@@ -105,8 +105,8 @@ VKInstance::VKInstance() {
     {
         const auto err = vkEnumerateInstanceLayerProperties( &layersCount, nullptr );
         exception::assert( ( err == VK_SUCCESS ),
-                           std::format( "failed to enumerate instance layer properties with code {}!",
-                                        string_VkResult( err ) ) );
+                           [&]{ return std::format( "failed to enumerate instance layer properties with code {}!",
+                                                    string_VkResult( err ) ); } );
     }
 
     layerProperties_.resize( layersCount );
@@ -115,8 +115,8 @@ VKInstance::VKInstance() {
     {
         const auto err = vkEnumerateInstanceLayerProperties( &layersCount, layerProperties_.data() );
         exception::assert( ( err == VK_SUCCESS ),
-                           std::format( "failed to acquire instance layer properties with code {}!",
-                                        string_VkResult( err ) ) );
+                           [&]{ return std::format( "failed to acquire instance layer properties with code {}!",
+                                                    string_VkResult( err ) ); } );
     }
 
     /*
@@ -233,8 +233,8 @@ VKInstance::VKInstance() {
     {
         const auto err = vkEnumerateInstanceExtensionProperties( nullptr, &extCount, nullptr );
         exception::assert( ( err == VK_SUCCESS ),
-                           std::format( "failed to enumerate instance extension properties with code {}!",
-                                        string_VkResult( err ) ) );
+                           [&]{ return std::format( "failed to enumerate instance extension properties with code {}!",
+                                                    string_VkResult( err ) ); } );
     }
 
     extensionProperties_.resize( extCount );
@@ -243,15 +243,15 @@ VKInstance::VKInstance() {
     {
         const auto err = vkEnumerateInstanceExtensionProperties( nullptr, &extCount, extensionProperties_.data() );
         exception::assert( ( err == VK_SUCCESS ),
-                           std::format( "failed to acquire instance extension properties with code {}!",
-                                        string_VkResult( err ) ) );
+                           [&]{ return std::format( "failed to acquire instance extension properties with code {}!",
+                                                    string_VkResult( err ) ); } );
     }
 
     // Create vulkan instance
     {
         const auto err = vkCreateInstance( &instanceCreateInfo, nullptr, &vkInstance_ );
         exception::assert( ( err == VK_SUCCESS ),
-                           std::format( "failed to create Vulkan instance with code {}!", string_VkResult( err ) ) );
+                           [&]{ return std::format( "failed to create Vulkan instance with code {}!", string_VkResult( err ) ); } );
     }
 
     // Create debug utils messanger
@@ -259,7 +259,7 @@ VKInstance::VKInstance() {
         const auto err =
             vkCreateDebugUtilsMessenger( vkInstance_, &debugUtilsMessengerCreateInfo, nullptr, &debugMessenger_ );
         exception::assert( ( err == VK_SUCCESS ),
-                           std::format( "failed to set up debug messenger with code {}!", string_VkResult( err ) ) );
+                           [&]{ return std::format( "failed to set up debug messenger with code {}!", string_VkResult( err ) ); } );
     }
 }
 

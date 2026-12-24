@@ -91,8 +91,8 @@ private:
 
         {
             const auto err = vkCreateSampler( Context::instance().device(), &info, nullptr, &_sampler );
-            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create sampler with code {}!",
-                                                                   string_VkResult( err ) ) );
+            exception::assert( ( err == VK_SUCCESS ), [&]{ return std::format( "failed to create sampler with code {}!",
+                                                                               string_VkResult( err ) ); } );
         }
     }
 
@@ -111,8 +111,8 @@ private:
 
         {
             const auto err = vkAllocateDescriptorSets( Context::instance().device(), &allocInfo, &_descSet );
-            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to allocate descriptor set with code {}!",
-                                                                   string_VkResult( err ) ) );
+            exception::assert( ( err == VK_SUCCESS ), [&]{ return std::format( "failed to allocate descriptor set with code {}!",
+                                                                               string_VkResult( err ) ); } );
         }
 
         const auto imageInfo = VkDescriptorImageInfo{

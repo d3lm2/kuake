@@ -44,8 +44,8 @@ public:
         //
 
         exception::require( ( _bytes.size() >= sizeof( QCVMHeaderSct ) ),
-                        std::format( "progdata: progs.dat is {} bytes long, expected at least {} bytes of header",
-                                     _bytes.size(), sizeof( QCVMHeaderSct ) ) );
+                            [&]{ return std::format( "progdata: progs.dat is {} bytes long, expected at least {} bytes of header",
+                                                     _bytes.size(), sizeof( QCVMHeaderSct ) ); } );
 
         const auto* header = reinterpret_cast<const QCVMHeaderSct*>( _bytes.data() );
 
@@ -69,28 +69,28 @@ public:
 
         exception::require(
             ( _header._version != d_progsVersionOld ),
-            std::format( "progs.dat version {} is too old, expected {}", _header._version, d_progsVersionStandard ) );
+            [&]{ return std::format( "progs.dat version {} is too old, expected {}", _header._version, d_progsVersionStandard ); } );
 
         exception::require(
             ( _header._version != d_progsVersionExtended ),
-            std::format( "progs.dat version {} is too new, expected {}", _header._version, d_progsVersionStandard ) );
+            [&]{ return std::format( "progs.dat version {} is too new, expected {}", _header._version, d_progsVersionStandard ); } );
 
         exception::require(
             ( _header._version == d_progsVersionStandard ),
-            std::format( "unsupported progs.dat version {}, expected {}", _header._version, d_progsVersionStandard ) );
+            [&]{ return std::format( "unsupported progs.dat version {}, expected {}", _header._version, d_progsVersionStandard ); } );
 
         exception::require( ( _header._crc == d_progsCrc ),
-                        std::format( "unsupported progs.dat CRC {}, expected {}", _header._crc, d_progsCrc ) );
+                            [&]{ return std::format( "unsupported progs.dat CRC {}, expected {}", _header._crc, d_progsCrc ); } );
 
-        exception::require( ( _header._numEntityFields != 0 ), "progs.dat declares no entity fields" );
+        exception::require( ( _header._numEntityFields != 0 ), [&]{ return "progs.dat declares no entity fields"; } );
 
         exception::require( ( static_cast<size_t>( _header._numGlobals ) * sizeof( uint32_t ) >= sizeof( globalvars_t ) ),
-                        "progs.dat global variables storage is smaller than globalvars_t" );
+                            [&]{ return "progs.dat global variables storage is smaller than globalvars_t"; } );
 
         exception::require( ( static_cast<size_t>( _header._numEntityFields ) * sizeof( uint32_t ) >= sizeof( entvars_t ) ),
-                        " progs.dat entity fields storage is smaller than entvars_t" );
+                            [&]{ return " progs.dat entity fields storage is smaller than entvars_t"; } );
 
-        exception::require( ( _header._lenStrings != 0 ), "progs.dat string storage is empty" );
+        exception::require( ( _header._lenStrings != 0 ), [&]{ return "progs.dat string storage is empty"; } );
 
         // Check range halper lambda.
         const auto rangeValid = []( size_t offset, size_t count, size_t stride, size_t size ) -> bool {
@@ -103,25 +103,25 @@ public:
 
         exception::require(
             ( rangeValid( _header._ofsStatements, _header._numStatements, sizeof( QCVMStatementSct ), _bytes.size() ) ),
-            "progs.dat section range is out of bounds" );
+            [&]{ return "progs.dat section range is out of bounds"; } );
 
         exception::require(
             ( rangeValid( _header._ofsFunctions, _header._numFunctions, sizeof( QCVMFunctionSct ), _bytes.size() ) ),
-            "progs.dat section range is out of bounds" );
+            [&]{ return "progs.dat section range is out of bounds"; } );
 
         exception::require( ( rangeValid( _header._ofsStrings, _header._lenStrings, sizeof( char ), _bytes.size() ) ),
-                        "progs.dat section range is out of bounds" );
+                            [&]{ return "progs.dat section range is out of bounds"; } );
 
         exception::require(
             ( rangeValid( _header._ofsFieldVars, _header._numFieldVars, sizeof( QCVMVarSct ), _bytes.size() ) ),
-            "progs.dat section range is out of bounds" );
+            [&]{ return "progs.dat section range is out of bounds"; } );
 
         exception::require(
             ( rangeValid( _header._ofsGlobalVars, _header._numGlobalVars, sizeof( QCVMVarSct ), _bytes.size() ) ),
-            "progs.dat section range is out of bounds" );
+            [&]{ return "progs.dat section range is out of bounds"; } );
 
         exception::require( ( rangeValid( _header._ofsGlobals, _header._numGlobals, sizeof( QCVMGlobal ), _bytes.size() ) ),
-                        "progs.dat section range is out of bounds" );
+                            [&]{ return "progs.dat section range is out of bounds"; } );
 
         auto* base = reinterpret_cast<uint8_t*>( _bytes.data() );
 

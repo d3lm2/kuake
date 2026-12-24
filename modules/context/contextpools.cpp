@@ -62,7 +62,7 @@ auto ContextPools::createCommandPool() -> void {
     {
         const auto err = vkCreateCommandPool( _device->get(), &poolInfo, nullptr, &commandPool_ );
         exception::assert( ( err == VK_SUCCESS ),
-                           std::format( "failed to create command pool with code {}!", string_VkResult( err ) ) );
+                           [&]{ return std::format( "failed to create command pool with code {}!", string_VkResult( err ) ); } );
     }
 }
 
@@ -89,7 +89,7 @@ auto ContextPools::createDescriptorPool() -> void {
     {
         const auto err = vkCreateDescriptorPool( _device->get(), &poolInfo, nullptr, &descriptorPool_ );
         exception::assert( ( err == VK_SUCCESS ),
-                           std::format( "failed to create descriptor pool with code {}!", string_VkResult( err ) ) );
+                           [&]{ return std::format( "failed to create descriptor pool with code {}!", string_VkResult( err ) ); } );
     }
 }
 

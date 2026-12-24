@@ -59,8 +59,8 @@ export struct UiGeometryBuffer final {
         {
             const auto err = vmaCreateBuffer( allocator, &stagingBufferInfo, &stagingAllocInfo, &_stagingBuffer,
                                               &_stagingAllocation, nullptr );
-            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create staging buffer with code {}!",
-                                                                   string_VkResult( err ) ) );
+            exception::assert( ( err == VK_SUCCESS ), [&]{ return std::format( "failed to create staging buffer with code {}!",
+                                                                               string_VkResult( err ) ); } );
         }
 
         auto stagingMappedInfo = VmaAllocationInfo{};
@@ -83,8 +83,8 @@ export struct UiGeometryBuffer final {
         {
             const auto err = vmaCreateBuffer( allocator, &deviceBufferInfo, &deviceAllocInfo, &_deviceBuffer,
                                               &_deviceAllocation, nullptr );
-            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create device buffer with code {}!",
-                                                                   string_VkResult( err ) ) );
+            exception::assert( ( err == VK_SUCCESS ), [&]{ return std::format( "failed to create device buffer with code {}!",
+                                                                               string_VkResult( err ) ); } );
         }
     }
 
@@ -139,8 +139,8 @@ export struct UiGeometryBuffer final {
         const auto itemVerticesCount = item.lettersCount() * d_verticesPerQuad;
 
         exception::assert( _verticesCount + itemVerticesCount <= maxVerticesCount,
-                           std::format( "vertex buffer overflow: vertices {}, incoming vertices {}, max vertices {}",
-                                        _verticesCount, itemVerticesCount, maxVerticesCount ) );
+                           [&]{ return std::format( "vertex buffer overflow: vertices {}, incoming vertices {}, max vertices {}",
+                                                    _verticesCount, itemVerticesCount, maxVerticesCount ); } );
 
         const auto vOffset = _verticesCount * 3 * sizeof( float );
         const auto tOffset = _verticesSectionSize + _verticesCount * 2 * sizeof( float );

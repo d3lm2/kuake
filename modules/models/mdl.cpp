@@ -105,7 +105,7 @@ public:
         //
         const auto parsed = parse();
 
-        exception::require(parsed.has_value(), "prasing failed", exception::ErrCode::RESOURCE);
+        exception::require(parsed.has_value(), [&]{ return "prasing failed"; }, exception::ErrCode::RESOURCE);
     }
 
     Mdl( const Mdl& other ) = default;

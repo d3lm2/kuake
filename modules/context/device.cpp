@@ -115,10 +115,10 @@ void VKDevice::collectPhysicalDevices() {
     {
         const auto err = vkEnumeratePhysicalDevices( instance_->get(), &devCount, nullptr );
         exception::assert( ( err == VK_SUCCESS ),
-                           std::format( "failed to enumerate physical devices with code {}!", string_VkResult( err ) ) );
+                           [&]{ return std::format( "failed to enumerate physical devices with code {}!", string_VkResult( err ) ); } );
     }
 
-    exception::assert( devCount != 0, "no vulkan physical devices in system" );
+    exception::assert( devCount != 0, [&]{ return "no vulkan physical devices in system"; } );
 
     std::vector<VkPhysicalDevice> physicalDevices{};
     physicalDevices.resize( devCount );
@@ -127,7 +127,7 @@ void VKDevice::collectPhysicalDevices() {
     {
         const auto err = vkEnumeratePhysicalDevices( instance_->get(), &devCount, physicalDevices.data() );
         exception::assert( ( err == VK_SUCCESS ),
-                           std::format( "failed to acquire physical devices with code {}!", string_VkResult( err ) ) );
+                           [&]{ return std::format( "failed to acquire physical devices with code {}!", string_VkResult( err ) ); } );
     }
 
     // Get physical device info for each device
@@ -156,8 +156,8 @@ void VKDevice::collectPhysicalDevices() {
         {
             const auto err = vkEnumerateDeviceExtensionProperties( device, nullptr, &extensionCount, nullptr );
             exception::assert( ( err == VK_SUCCESS ),
-                               std::format( "failed to enumerate physical device extensions with code {}!",
-                                            string_VkResult( err ) ) );
+                               [&]{ return std::format( "failed to enumerate physical device extensions with code {}!",
+                                                        string_VkResult( err ) ); } );
         }
 
         std::vector<VkExtensionProperties> availableExtensions;
@@ -167,8 +167,8 @@ void VKDevice::collectPhysicalDevices() {
             const auto err =
                 vkEnumerateDeviceExtensionProperties( device, nullptr, &extensionCount, availableExtensions.data() );
             exception::assert( ( err == VK_SUCCESS ),
-                               std::format( "failed to acquire physical device extensions with code {}!",
-                                            string_VkResult( err ) ) );
+                               [&]{ return std::format( "failed to acquire physical device extensions with code {}!",
+                                                        string_VkResult( err ) ); } );
         }
 
         // Store physical device in list
@@ -232,7 +232,7 @@ auto VKDevice::pickDevice( const std::vector<PhysicalDevice>& physDevList ) -> s
 auto VKDevice::createDevice() -> void {
     {
         const auto d = pickDevice( _physicalDevices );
-        exception::assert( d.has_value(), "no suitable vulkan devices found!" );
+        exception::assert( d.has_value(), [&]{ return "no suitable vulkan devices found!"; } );
         _pickedPhysicalDeviceId = d.value();
     }
 
@@ -254,8 +254,8 @@ auto VKDevice::createDevice() -> void {
     }
 
     exception::assert( graphicsFamilyQueueId_ != UINT32_MAX,
-                       "failed to get device with queue family that "
-                       "VK_QUEUE_GRAPHICS_BIT" );
+                       [&]{ return "failed to get device with queue family that "
+                                   "VK_QUEUE_GRAPHICS_BIT"; } );
 
     // NOTE: just an assumption!
     presentSupportQueueId_ = graphicsFamilyQueueId_;
@@ -408,7 +408,7 @@ auto VKDevice::createDevice() -> void {
     {
         const auto err = vkCreateDevice( physicalDevice_, &deviceCreateInfo, nullptr, &device_ );
         exception::assert( ( err == VK_SUCCESS ),
-                           std::format( "failed to create logical device with code {}!", string_VkResult( err ) ) );
+                           [&]{ return std::format( "failed to create logical device with code {}!", string_VkResult( err ) ); } );
     }
 
     // Graphic and present queue id

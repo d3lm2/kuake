@@ -214,8 +214,8 @@ export struct PipelineInterleavedMesh final : Pipeline {
         {
             const auto err =
                 vkCreatePipelineLayout( Context::instance().device(), &pipelineLayoutInfo, nullptr, &_layout );
-            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create pipeline layout with code {}!",
-                                                                   string_VkResult( err ) ) );
+            exception::assert( ( err == VK_SUCCESS ), [&]{ return std::format( "failed to create pipeline layout with code {}!",
+                                                                               string_VkResult( err ) ); } );
         }
 
         auto renderingInfo = VkPipelineRenderingCreateInfo{ VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO };
@@ -249,8 +249,8 @@ export struct PipelineInterleavedMesh final : Pipeline {
         {
             const auto err = vkCreateGraphicsPipelines( Context::instance().device(), VK_NULL_HANDLE, 1, &pipelineInfo,
                                                         nullptr, &_pipeline );
-            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create graphics pipeline with code {}!",
-                                                                   string_VkResult( err ) ) );
+            exception::assert( ( err == VK_SUCCESS ), [&]{ return std::format( "failed to create graphics pipeline with code {}!",
+                                                                               string_VkResult( err ) ); } );
         }
     }
 };

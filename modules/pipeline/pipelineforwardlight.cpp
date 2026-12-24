@@ -250,7 +250,7 @@ public:
                                                           nullptr, &_lightsDescSetLayout );
             exception::assert(
                 ( err == VK_SUCCESS ),
-                std::format( "failed to create lights descriptor set layout with code {}!", string_VkResult( err ) ) );
+                [&]{ return std::format( "failed to create lights descriptor set layout with code {}!", string_VkResult( err ) ); } );
         }
 
         std::array<VkDescriptorSetLayout, 1> descSetLayouts{ _lightsDescSetLayout };
@@ -278,8 +278,8 @@ public:
         {
             const auto err =
                 vkCreatePipelineLayout( Context::instance().device(), &pipelineLayoutInfo, nullptr, &_layout );
-            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create pipeline layout with code {}!",
-                                                                   string_VkResult( err ) ) );
+            exception::assert( ( err == VK_SUCCESS ), [&]{ return std::format( "failed to create pipeline layout with code {}!",
+                                                                               string_VkResult( err ) ); } );
         }
 
         auto renderingInfo = VkPipelineRenderingCreateInfo{ VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO };
@@ -313,8 +313,8 @@ public:
         {
             const auto err = vkCreateGraphicsPipelines( Context::instance().device(), VK_NULL_HANDLE, 1, &pipelineInfo,
                                                         nullptr, &_pipeline );
-            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create graphics pipeline with code {}!",
-                                                                   string_VkResult( err ) ) );
+            exception::assert( ( err == VK_SUCCESS ), [&]{ return std::format( "failed to create graphics pipeline with code {}!",
+                                                                               string_VkResult( err ) ); } );
         }
 
         initLightsUbo();
@@ -333,8 +333,8 @@ public:
     // with any number of frames in flight.
     auto updateLights( const void* data, const size_t size ) -> void override {
         exception::assert( size <= d_lightsUboBytes,
-                           std::format( "lights data block of {} bytes exceeds the lights UBO size {}", size,
-                                        d_lightsUboBytes ) );
+                           [&]{ return std::format( "lights data block of {} bytes exceeds the lights UBO size {}", size,
+                                                    d_lightsUboBytes ); } );
 
         if ( std::memcmp( _lightsMapped, data, size ) == 0 ) {
             return;
@@ -365,8 +365,8 @@ private:
         {
             const auto err = vmaCreateBuffer( Context::instance().allocator(), &bufferInfo, &allocInfo, &_lightsBuffer,
                                               &_lightsAllocation, nullptr );
-            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create lights UBO buffer with code {}!",
-                                                                   string_VkResult( err ) ) );
+            exception::assert( ( err == VK_SUCCESS ), [&]{ return std::format( "failed to create lights UBO buffer with code {}!",
+                                                                               string_VkResult( err ) ); } );
         }
 
         auto allocationInfo = VmaAllocationInfo{};
@@ -390,8 +390,8 @@ private:
 
         {
             const auto err = vkAllocateDescriptorSets( Context::instance().device(), &allocInfo, &_lightsDescSet );
-            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to allocate lights descriptor set with code {}!",
-                                                                   string_VkResult( err ) ) );
+            exception::assert( ( err == VK_SUCCESS ), [&]{ return std::format( "failed to allocate lights descriptor set with code {}!",
+                                                                               string_VkResult( err ) ); } );
         }
 
         const auto bufferInfo = VkDescriptorBufferInfo{
