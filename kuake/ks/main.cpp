@@ -28,7 +28,7 @@ auto main( int argc, char** argv ) -> int {
             tire::Scheduler::init();
 
             tire::EngineControl::init();
-        } catch ( const std::exception& e ) {
+        } catch ( const tire::exception::fatal& e ) {
             std::println( "Exception durning singltos initialization:\n{}!", e.what() );
             return 1;
         }
@@ -43,7 +43,10 @@ auto main( int argc, char** argv ) -> int {
         // NOTE: Finalize other singletons?
 
         tire::Scheduler::ptr()->shutdown();
+
+        // We still can log something.
         tire::log::info( "Kuake server stopped." );
+
         tire::Logger::ptr()->flushAndStop();
         tire::Time::ptr()->shutdown();
     };
@@ -61,7 +64,7 @@ auto main( int argc, char** argv ) -> int {
             return 0;
         }
 
-    } catch ( const std::exception& e ) {
+    } catch ( const tire::exception::fatal& e ) {
         std::println( "Command line parse exception:\n{}!", e.what() );
 
         finalize();
@@ -81,7 +84,7 @@ auto main( int argc, char** argv ) -> int {
     {
         try {
             paks = std::make_shared<tire::PakCollection>( idPath );
-        } catch ( const std::exception& e ) {
+        } catch ( const tire::exception::fatal& e ) {
             std::println( "Pak initialization exception:\n{}!", e.what() );
             finalize();
             return 1;
@@ -92,7 +95,7 @@ auto main( int argc, char** argv ) -> int {
         server = std::make_shared<tire::KuakeServer>( std::move( paks ), cmdOpt->svDidicated(), cmdOpt->execString() );
 
         server->loop();
-    } catch ( const std::exception& e ) {
+    } catch ( const tire::exception::fatal& e ) {
         std::println( "Caught exception: {}!", e.what() );
         finalize();
         return 1;

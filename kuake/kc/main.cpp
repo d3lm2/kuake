@@ -28,7 +28,7 @@ auto main( int argc, char** argv ) -> int {
             tire::Scheduler::init();
 
             tire::EngineControl::init();
-        } catch ( const std::exception& e ) {
+        } catch ( const tire::exception::fatal& e ) {
             std::println( "Exception durning singletons initialization:\n{}!", e.what() );
             return 1;
         }
@@ -43,7 +43,10 @@ auto main( int argc, char** argv ) -> int {
         serverProcess.reset();
 
         tire::Scheduler::ptr()->shutdown();
+
+        // We still can log something.
         tire::log::info( "Kuake client stopped." );
+
         tire::Logger::ptr()->flushAndStop();
         tire::Time::ptr()->shutdown();
     };
@@ -61,7 +64,7 @@ auto main( int argc, char** argv ) -> int {
             return 0;
         }
 
-    } catch ( const std::exception& e ) {
+    } catch ( const tire::exception::fatal& e ) {
         tire::log::error( "Command line parse exception:\n{}!", e.what() );
 
         finalize();
@@ -95,7 +98,7 @@ auto main( int argc, char** argv ) -> int {
     {
         try {
             paks = std::make_shared<tire::PakCollection>( idPath );
-        } catch ( const std::exception& e ) {
+        } catch ( const tire::exception::fatal& e ) {
             tire::log::error( "Pak initialization exception:\n{}!", e.what() );
             finalize();
             return 1;
@@ -115,7 +118,7 @@ auto main( int argc, char** argv ) -> int {
         try {
             // The paks directory is passed quoted.
             serverProcess = std::make_shared<tire::Process>( path.string(), "--pakpath \"" + idPath.string() + "\"" );
-        } catch ( const std::exception& e ) {
+        } catch ( const tire::exception::fatal& e ) {
             tire::log::error( "Server process start exception:\n{}!", e.what() );
             finalize();
             return 1;
@@ -129,7 +132,7 @@ auto main( int argc, char** argv ) -> int {
 
             // Start main loop.
             client->loop();
-        } catch ( const std::exception& e ) {
+        } catch ( const tire::exception::fatal& e ) {
             tire::log::error( "Client start exception:\n{}!", e.what() );
             finalize();
             return 1;
