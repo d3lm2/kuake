@@ -101,7 +101,7 @@ public:
 
         // The world hull root must address a clipnode or a leaf contents.
         exception::require( ( ( worldRoot < 0 ) || ( static_cast<size_t>( worldRoot ) < _clipNodes.size() ) ),
-                        "world hull root is outside clip nodes" );
+                            "world hull root is outside clip nodes" );
 
         // Process data.
         readTextures();
@@ -415,7 +415,7 @@ private:
                 for ( const auto child : clipNode._children ) {
                     // === PARANOID ===
                     exception::require( ( ( child < 0 ) || ( static_cast<size_t>( child ) < _clipNodes.size() ) ),
-                                    "clip node child index is out of range" );
+                                        "clip node child index is out of range" );
                     // ================
                 }
             }
@@ -454,7 +454,7 @@ private:
             for ( const auto& model : _models ) {
                 // === PARANOID ===
                 exception::require( ( ( model._firstFace >= 0 ) && ( model._numFaces >= 0 ) ),
-                                "model face range is negative" );
+                                    "model face range is negative" );
                 // ================
 
                 const auto firstFace = static_cast<size_t>( model._firstFace );
@@ -462,7 +462,7 @@ private:
 
                 // === PARANOID ===
                 exception::require( ( ( firstFace <= _faces.size() ) && ( numFaces <= ( _faces.size() - firstFace ) ) ),
-                                "model face range exceeds faces lump" );
+                                    "model face range exceeds faces lump" );
                 // ================
             }
 
@@ -484,7 +484,7 @@ private:
 
         // === PARANOID ===
         exception::require( ( ( lump._offset <= _bspData.size() ) && ( lump._size <= _bspData.size() - lump._offset ) ),
-                        "miptex lump exceeds data bounds" );
+                            "miptex lump exceeds data bounds" );
 
         exception::require( lump._size >= sizeof( int32_t ), "miptex lump is missing texture count" );
         // ================
@@ -494,13 +494,14 @@ private:
 
         // === PARANOID ===
         exception::require( ( ( directory._numMiptex >= 0 ) && ( directory._numMiptex <= d_maxMapTextures ) ),
-                        "miptex texture count is out of range" );
+                            "miptex texture count is out of range" );
         // ================
 
         const auto offsetsSize = static_cast<size_t>( directory._numMiptex ) * sizeof( int32_t );
 
         // === PARANOID ===
-        exception::require( ( sizeof( int32_t ) + offsetsSize ) <= lump._size, "miptex offset table exceeds lump bounds" );
+        exception::require( ( sizeof( int32_t ) + offsetsSize ) <= lump._size,
+                            "miptex offset table exceeds lump bounds" );
         // ================
 
         directory._dataOfs.resize( static_cast<size_t>( directory._numMiptex ) );
@@ -680,7 +681,7 @@ private:
             // A block wider than the atlas cannot be placed at all, the map
             // data is broken beyond what this renderer accepts.
             exception::require( ( block._smax <= d_bspAtlasWidth ),
-                            std::format( "face {} lightmap is wider than atlas", i ) );
+                                std::format( "face {} lightmap is wider than atlas", i ) );
 
             // Shelf packing: roll over to the next shelf row when the block
             // does not fit the remaining shelf width.
@@ -729,7 +730,7 @@ private:
             const auto sampleEnd = static_cast<int64_t>( block._lightOffset ) + sampleCount;
 
             exception::require( ( sampleEnd <= static_cast<int64_t>( _lightData.size() ) ),
-                            std::format( "face {} lightmap samples exceed lighting lump", i ) );
+                                std::format( "face {} lightmap samples exceed lighting lump", i ) );
 
             for ( size_t row{ 0 }; row < block._tmax; ++row ) {
                 const auto srcBase = static_cast<size_t>( block._lightOffset ) + row * block._smax;
@@ -786,7 +787,7 @@ private:
                 "face texture info index is out of range" );
 
             exception::require( ( ( bspFace._firstEdge >= 0 ) && ( bspFace._numEdges >= 0 ) ),
-                            "face edge range is negative" );
+                                "face edge range is negative" );
             // ================
 
             const auto firstEdge = static_cast<size_t>( bspFace._firstEdge );
@@ -794,7 +795,7 @@ private:
 
             // === PARANOID ===
             exception::require( ( ( firstEdge <= _surfEdges.size() ) && ( numEdges <= _surfEdges.size() - firstEdge ) ),
-                            "face edge range exceeds surfedges lump" );
+                                "face edge range exceeds surfedges lump" );
             // ================
 
             auto face = BspFaceGeometry{ ._texInfo = bspFace._texInfo };
@@ -846,7 +847,7 @@ private:
 
                 // === PARANOID ===
                 exception::require( ( static_cast<size_t>( edgeIndex ) < _edges.size() ),
-                                "surface edge index is out of range" );
+                                    "surface edge index is out of range" );
                 // ================
 
                 const auto& edge = _edges[static_cast<size_t>( edgeIndex )];
@@ -873,6 +874,7 @@ private:
                 vertex._texCoord[0] = ( ( position[0] * texInfo._vecs[0][0] ) + ( position[1] * texInfo._vecs[0][1] ) +
                                         ( position[2] * texInfo._vecs[0][2] ) + texInfo._vecs[0][3] ) /
                                       widthDivisor;
+
                 vertex._texCoord[1] = ( ( position[0] * texInfo._vecs[1][0] ) + ( position[1] * texInfo._vecs[1][1] ) +
                                         ( position[2] * texInfo._vecs[1][2] ) + texInfo._vecs[1][3] ) /
                                       heightDivisor;
