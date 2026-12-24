@@ -835,6 +835,7 @@ private:
                 const auto surfEdge = _surfEdges[firstEdge + j];
 
                 // A negative surfedge marks a counterclockwise edge use.
+                // Another wierd BSP format stuff...
                 const auto isCounterclockwise = ( surfEdge < 0 );
 
                 const auto edgeIndex = std::abs( surfEdge );
