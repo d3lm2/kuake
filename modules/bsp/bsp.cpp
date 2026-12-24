@@ -84,25 +84,24 @@ public:
         //
         // Reads BSP header blob and validates the data size and version.
         exception::require( ( _bspData.size() >= sizeof( BspHeader ) ),
-                            [&] { return "data is smaller than the BSP header"; } );
+                            [] { return "data is smaller than the BSP header"; } );
 
         std::memcpy( &_bspHeader, _bspData.data(), sizeof( _bspHeader ) );
 
-        exception::require( ( _bspHeader._version == d_bspVersion ), [&] { return "unsupported BSP version"; } );
+        exception::require( ( _bspHeader._version == d_bspVersion ), [] { return "unsupported BSP version"; } );
 
         // Reads bsp lumps.
         const auto rawLumps = readRawLumps();
 
-        if ( !rawLumps.has_value() ) {
-            throw exception::bad_value{ std::format( "parsing failed: {}", rawLumps.error() ),
-                                        exception::ErrCode::RESOURCE };
-        }
+        exception::require(
+            rawLumps.has_value(), [&rawLumps] { return std::format( "parsing failed: {}", rawLumps.error() ); },
+            exception::ErrCode::RESOURCE );
 
         const auto worldRoot = _models.front()._headnode[1];
 
         // The world hull root must address a clipnode or a leaf contents.
         exception::require( ( ( worldRoot < 0 ) || ( static_cast<size_t>( worldRoot ) < _clipNodes.size() ) ),
-                            [&] { return "world hull root is outside clip nodes"; } );
+                            [] { return "world hull root is outside clip nodes"; } );
 
         // Process data.
         readTextures();
@@ -410,13 +409,13 @@ private:
                 // === PARANOID ===
                 exception::require(
                     ( ( clipNode._planeNum >= 0 ) && ( static_cast<size_t>( clipNode._planeNum ) < _planes.size() ) ),
-                    [&] { return "clip node plane index is out of range"; } );
+                    [] { return "clip node plane index is out of range"; } );
                 // ================
 
                 for ( const auto child : clipNode._children ) {
                     // === PARANOID ===
                     exception::require( ( ( child < 0 ) || ( static_cast<size_t>( child ) < _clipNodes.size() ) ),
-                                        [&] { return "clip node child index is out of range"; } );
+                                        [] { return "clip node child index is out of range"; } );
                     // ================
                 }
             }
@@ -781,14 +780,14 @@ private:
             // === PARANOID ===
             exception::require(
                 ( ( bspFace._planeNum >= 0 ) && ( static_cast<size_t>( bspFace._planeNum ) < _planes.size() ) ),
-                [&] { return "face plane index is out of range"; } );
+                [] { return "face plane index is out of range"; } );
 
             exception::require(
                 ( ( bspFace._texInfo >= 0 ) && ( static_cast<size_t>( bspFace._texInfo ) < _texInfo.size() ) ),
-                [&] { return "face texture info index is out of range"; } );
+                [] { return "face texture info index is out of range"; } );
 
             exception::require( ( ( bspFace._firstEdge >= 0 ) && ( bspFace._numEdges >= 0 ) ),
-                                [&] { return "face edge range is negative"; } );
+                                [] { return "face edge range is negative"; } );
             // ================
 
             const auto firstEdge = static_cast<size_t>( bspFace._firstEdge );
@@ -796,7 +795,7 @@ private:
 
             // === PARANOID ===
             exception::require( ( ( firstEdge <= _surfEdges.size() ) && ( numEdges <= _surfEdges.size() - firstEdge ) ),
-                                [&] { return "face edge range exceeds surfedges lump"; } );
+                                [] { return "face edge range exceeds surfedges lump"; } );
             // ================
 
             auto face = BspFaceGeometry{ ._texInfo = bspFace._texInfo };
@@ -858,7 +857,7 @@ private:
 
                 // === PARANOID ===
                 exception::require( ( vertIndex < _vertices.size() ),
-                                    [&] { return "edge vertex index is out of range"; } );
+                                    [] { return "edge vertex index is out of range"; } );
                 // ================
 
                 const auto& position = _vertices[vertIndex]._point;

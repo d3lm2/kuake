@@ -103,9 +103,71 @@ public:
     Mdl( std::vector<std::byte> mdlData )
         : _data{ std::move( mdlData ) } {
         //
-        const auto parsed = parse();
 
-        exception::require(parsed.has_value(), [&]{ return "prasing failed"; }, exception::ErrCode::RESOURCE);
+        exception::require(
+            _data.size() > sizeof( MdlHeader ), [] { return "data too small"; }, exception::ErrCode::RESOURCE );
+
+        std::memcpy( &_mdlHeader, _data.data(), sizeof( MdlHeader ) );
+
+        exception::require(
+            _mdlHeader._ident == d_mdlMagic, [] { return "bad magic failed"; }, exception::ErrCode::RESOURCE );
+
+        exception::require(
+            _mdlHeader._version == 6, [] { return "unsupported version"; }, exception::ErrCode::RESOURCE );
+
+        // === paranoid ===
+        // exception::require( _mdlHeader._numSkins == 1, [] { return "skin count != 1"; }, exception::ErrCode::RESOURCE );
+
+        // exception::require( ( _mdlHeader._skinWidth > 1 ) || ( _mdlHeader._skinHeight > 1 ),
+        //                     [] { return "invalid skin dimansions"; }, exception::ErrCode::RESOURCE );
+
+        // exception::require( _mdlHeader._numVerts > 1, [] { return "no vertices"; }, exception::ErrCode::RESOURCE );
+
+        // exception::require( _mdlHeader._numTris >= 1, [] { return "no triangles"; }, exception::ErrCode::RESOURCE );
+
+        // exception::require( _mdlHeader._numFrames >= 1, [] { return "no frames"; }, exception::ErrCode::RESOURCE );
+        // ===============
+
+        const auto headerSkipped = skip( sizeof( MdlHeader ) );
+
+        // if ( !headerSkipped.has_value() ) {
+        //     return std::unexpected( headerSkipped.error() );
+        // }
+
+        auto skins = parseSkins( _mdlHeader._numSkins, _mdlHeader._skinWidth, _mdlHeader._skinHeight );
+
+        // if ( !skins.has_value() ) {
+        //     return std::unexpected( skins.error() );
+        // }
+
+        auto texCoords = parseTexCoords( _mdlHeader._numVerts );
+
+        // if ( !texCoords.has_value() ) {
+        //     return std::unexpected( texCoords.error() );
+        // }
+
+        auto triangles = parseTriangles( _mdlHeader._numTris );
+
+        // if ( !triangles.has_value() ) {
+        //     return std::unexpected( triangles.error() );
+        // }
+
+        auto frames = parseFrames( _mdlHeader._numVerts, _mdlHeader._numFrames );
+
+        // if ( !frames.has_value() ) {
+        //     return std::unexpected( frames.error() );
+        // }
+
+        _skins = std::move( skins.value() );
+        _texCoords = std::move( texCoords.value() );
+        _triangles = std::move( triangles.value() );
+        _frames = std::move( frames.value() );
+
+        // if ( _offset != _data.size() ) {
+        //     return std::unexpected( MdlParseError::TRAILING_BYTES );
+        // }
+
+        // exception::require( parsed.has_value(), [] { return "prasing failed"; }, exception::ErrCode::RESOURCE );
     }
 
     Mdl( const Mdl& other ) = default;
@@ -158,23 +220,31 @@ private:
 
         if constexpr ( std::is_same_v<T, int32_t> ) {
             auto value{ int32_t{} };
+
             std::memcpy( &value, _data.data() + _offset, sizeof( value ) );
             _offset += sizeof( value );
+
             return value;
         } else if constexpr ( std::is_same_v<T, float> ) {
             auto value{ float{} };
+
             std::memcpy( &value, _data.data() + _offset, sizeof( value ) );
             _offset += sizeof( value );
+
             return value;
         } else if constexpr ( std::is_same_v<T, MdlVertex> ) {
             auto vertex = MdlVertex{};
+
             std::memcpy( &vertex, _data.data() + _offset, sizeof( vertex ) );
             _offset += sizeof( vertex );
+
             return vertex;
         } else if constexpr ( std::is_same_v<T, std::array<char, d_mdlNameSize>> ) {
             auto name = std::array<char, d_mdlNameSize>{};
+
             std::memcpy( name.data(), _data.data() + _offset, d_mdlNameSize );
             _offset += d_mdlNameSize;
+
             return name;
         } else {
             static_assert( false, "unsupported type" );
@@ -488,85 +558,6 @@ private:
         }
 
         return frames;
-    }
-
-    // Common data blob parse entry: validates the header, runs all sub-parsers
-    // and checks for trailing bytes, propagating the first inner error.
-    auto parse() -> std::expected<void, MdlParseError> {
-        if ( _data.size() < sizeof( MdlHeader ) ) {
-            return std::unexpected( MdlParseError::DATA_TOO_SMALL );
-        }
-
-        std::memcpy( &_mdlHeader, _data.data(), sizeof( MdlHeader ) );
-
-        if ( _mdlHeader._ident != d_mdlMagic ) {
-            return std::unexpected( MdlParseError::BAD_MAGIC );
-        }
-
-        if ( _mdlHeader._version != 6 ) {
-            return std::unexpected( MdlParseError::UNSUPPORTED_VERSION );
-        }
-
-        if ( _mdlHeader._numSkins < 1 ) {
-            return std::unexpected( MdlParseError::NO_SKINS );
-        }
-
-        if ( ( _mdlHeader._skinWidth < 1 ) || ( _mdlHeader._skinHeight < 1 ) ) {
-            return std::unexpected( MdlParseError::INVALID_SKIN_DIMENSIONS );
-        }
-
-        if ( _mdlHeader._numVerts < 1 ) {
-            return std::unexpected( MdlParseError::NO_VERTICES );
-        }
-
-        if ( _mdlHeader._numTris < 1 ) {
-            return std::unexpected( MdlParseError::NO_TRIANGLES );
-        }
-
-        if ( _mdlHeader._numFrames < 1 ) {
-            return std::unexpected( MdlParseError::NO_FRAMES );
-        }
-
-        const auto headerSkipped = skip( sizeof( MdlHeader ) );
-
-        if ( !headerSkipped.has_value() ) {
-            return std::unexpected( headerSkipped.error() );
-        }
-
-        auto skins = parseSkins( _mdlHeader._numSkins, _mdlHeader._skinWidth, _mdlHeader._skinHeight );
-
-        if ( !skins.has_value() ) {
-            return std::unexpected( skins.error() );
-        }
-
-        auto texCoords = parseTexCoords( _mdlHeader._numVerts );
-
-        if ( !texCoords.has_value() ) {
-            return std::unexpected( texCoords.error() );
-        }
-
-        auto triangles = parseTriangles( _mdlHeader._numTris );
-
-        if ( !triangles.has_value() ) {
-            return std::unexpected( triangles.error() );
-        }
-
-        auto frames = parseFrames( _mdlHeader._numVerts, _mdlHeader._numFrames );
-
-        if ( !frames.has_value() ) {
-            return std::unexpected( frames.error() );
-        }
-
-        _skins = std::move( skins.value() );
-        _texCoords = std::move( texCoords.value() );
-        _triangles = std::move( triangles.value() );
-        _frames = std::move( frames.value() );
-
-        if ( _offset != _data.size() ) {
-            return std::unexpected( MdlParseError::TRAILING_BYTES );
-        }
-
-        return {};
     }
 
 private:
