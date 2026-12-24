@@ -2,6 +2,7 @@
 module;
 
 #include <algorithm>
+#include <format>
 #include <optional>
 #include <set>
 #include <ranges>
@@ -16,6 +17,7 @@ export module context : device;
 
 import : vkinstance;
 import engcontrol;
+import common;
 import log;
 
 namespace tire {
@@ -110,8 +112,10 @@ void VKDevice::collectPhysicalDevices() {
     uint32_t devCount{};
 
     // Enumerate physical devices
-    if ( const auto err = vkEnumeratePhysicalDevices( instance_->get(), &devCount, nullptr ); err != VK_SUCCESS ) {
-        log::fatal( "can't enumerate physical devices with code: {}", string_VkResult( err ) );
+    {
+        const auto err = vkEnumeratePhysicalDevices( instance_->get(), &devCount, nullptr );
+        exception::assert( ( err == VK_SUCCESS ),
+                           std::format( "failed to enumerate physical devices with code {}!", string_VkResult( err ) ) );
     }
 
     if ( devCount == 0 ) {
@@ -124,9 +128,8 @@ void VKDevice::collectPhysicalDevices() {
     // Get physical devices
     {
         const auto err = vkEnumeratePhysicalDevices( instance_->get(), &devCount, physicalDevices.data() );
-        if ( err != VK_SUCCESS ) {
-            log::fatal( "can't acquire physical devices with code: {}", string_VkResult( err ) );
-        }
+        exception::assert( ( err == VK_SUCCESS ),
+                           std::format( "failed to acquire physical devices with code {}!", string_VkResult( err ) ) );
     }
 
     // Get physical device info for each device
@@ -152,24 +155,22 @@ void VKDevice::collectPhysicalDevices() {
 
         // Collect physical device extensions info
         uint32_t extensionCount{};
-        if ( const auto err = vkEnumerateDeviceExtensionProperties( device, nullptr, &extensionCount, nullptr );
-             err != VK_SUCCESS ) {
-            log::fatal(
-                "can't enumerate physical device extensions "
-                "with code: {}\n",
-                string_VkResult( err ) );
+        {
+            const auto err = vkEnumerateDeviceExtensionProperties( device, nullptr, &extensionCount, nullptr );
+            exception::assert( ( err == VK_SUCCESS ),
+                               std::format( "failed to enumerate physical device extensions with code {}!",
+                                            string_VkResult( err ) ) );
         }
 
         std::vector<VkExtensionProperties> availableExtensions;
         availableExtensions.resize( extensionCount );
 
-        if ( const auto err =
-                 vkEnumerateDeviceExtensionProperties( device, nullptr, &extensionCount, availableExtensions.data() );
-             err != VK_SUCCESS ) {
-            log::fatal(
-                "can't acquire physical device extensions "
-                "with code: {}",
-                string_VkResult( err ) );
+        {
+            const auto err =
+                vkEnumerateDeviceExtensionProperties( device, nullptr, &extensionCount, availableExtensions.data() );
+            exception::assert( ( err == VK_SUCCESS ),
+                               std::format( "failed to acquire physical device extensions with code {}!",
+                                            string_VkResult( err ) ) );
         }
 
         // Store physical device in list
@@ -411,8 +412,10 @@ auto VKDevice::createDevice() -> void {
     };
 
     // Create a logical device
-    if ( const auto err = vkCreateDevice( physicalDevice_, &deviceCreateInfo, nullptr, &device_ ); err != VK_SUCCESS ) {
-        log::fatal( "failed to create logical device with code {}!\n", string_VkResult( err ) );
+    {
+        const auto err = vkCreateDevice( physicalDevice_, &deviceCreateInfo, nullptr, &device_ );
+        exception::assert( ( err == VK_SUCCESS ),
+                           std::format( "failed to create logical device with code {}!", string_VkResult( err ) ) );
     }
 
     // Graphic and present queue id

@@ -2,6 +2,7 @@
 
 module;
 
+#include <format>
 #include <vulkan/vulkan.h>
 #include <vulkan/vk_enum_string_helper.h>
 
@@ -30,11 +31,13 @@ module;
 #define VMA_IMPLEMENTATION
 #include "vma/vk_mem_alloc.h"
 
+#undef assert
+
 export module context : allocator;
 
 import : vkinstance;
 import : device;
-import log;
+import common;
 
 namespace tire {
 
@@ -69,10 +72,9 @@ VMAllocator::VMAllocator( const VKInstance* instance, const VKDevice* device ) {
     allocatorCreateInfo.pVulkanFunctions = &vulkanFunctions;
 
     {
-        const auto res = vmaCreateAllocator( &allocatorCreateInfo, &allocator_ );
-        if ( res != VK_SUCCESS ) {
-            log::fatal( "failed to create allocator with code {}!", string_VkResult( res ) );
-        }
+        const auto err = vmaCreateAllocator( &allocatorCreateInfo, &allocator_ );
+        exception::assert( ( err == VK_SUCCESS ),
+                           std::format( "failed to create allocator with code {}!", string_VkResult( err ) ) );
     }
 }
 

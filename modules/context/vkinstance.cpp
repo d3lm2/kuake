@@ -1,6 +1,7 @@
 
 module;
 
+#include <format>
 #include <string>
 #include <vector>
 
@@ -10,6 +11,7 @@ module;
 export module context : vkinstance;
 
 import engcontrol;
+import common;
 import log;
 
 namespace tire {
@@ -100,16 +102,21 @@ VKInstance::VKInstance() {
 
     // Enumerate instance layers
     uint32_t layersCount{};
-    if ( const auto err = vkEnumerateInstanceLayerProperties( &layersCount, nullptr ); err != VK_SUCCESS ) {
-        log::fatal( "can't enumerate instance layer properties with code: {}\n", string_VkResult( err ) );
+    {
+        const auto err = vkEnumerateInstanceLayerProperties( &layersCount, nullptr );
+        exception::assert( ( err == VK_SUCCESS ),
+                           std::format( "failed to enumerate instance layer properties with code {}!",
+                                        string_VkResult( err ) ) );
     }
 
     layerProperties_.resize( layersCount );
 
     // Collect instance layers
-    if ( const auto err = vkEnumerateInstanceLayerProperties( &layersCount, layerProperties_.data() );
-         err != VK_SUCCESS ) {
-        log::fatal( "can't acquire instance layer properties with code: {}\n", string_VkResult( err ) );
+    {
+        const auto err = vkEnumerateInstanceLayerProperties( &layersCount, layerProperties_.data() );
+        exception::assert( ( err == VK_SUCCESS ),
+                           std::format( "failed to acquire instance layer properties with code {}!",
+                                        string_VkResult( err ) ) );
     }
 
     /*
@@ -223,36 +230,36 @@ VKInstance::VKInstance() {
 
     // Enumerate instance extensions properties
     uint32_t extCount{};
-    if ( const auto err = vkEnumerateInstanceExtensionProperties( nullptr, &extCount, nullptr ); err != VK_SUCCESS ) {
-        log::fatal(
-            "can't enumerate instance extension "
-            "properties with code: {}\n",
-            string_VkResult( err ) );
+    {
+        const auto err = vkEnumerateInstanceExtensionProperties( nullptr, &extCount, nullptr );
+        exception::assert( ( err == VK_SUCCESS ),
+                           std::format( "failed to enumerate instance extension properties with code {}!",
+                                        string_VkResult( err ) ) );
     }
 
     extensionProperties_.resize( extCount );
 
     // Collect instance extensions properties
-    if ( const auto err = vkEnumerateInstanceExtensionProperties( nullptr, &extCount, extensionProperties_.data() );
-         err != VK_SUCCESS ) {
-        log::fatal(
-            "can't acquire instance extension properties "
-            "with code: {}\n",
-            string_VkResult( err ) );
+    {
+        const auto err = vkEnumerateInstanceExtensionProperties( nullptr, &extCount, extensionProperties_.data() );
+        exception::assert( ( err == VK_SUCCESS ),
+                           std::format( "failed to acquire instance extension properties with code {}!",
+                                        string_VkResult( err ) ) );
     }
 
     // Create vulkan instance
-    if ( const auto err = vkCreateInstance( &instanceCreateInfo, nullptr, &vkInstance_ ); err != VK_SUCCESS ) {
-        log::fatal( "can't create vk instance with code: {}\n", string_VkResult( err ) );
+    {
+        const auto err = vkCreateInstance( &instanceCreateInfo, nullptr, &vkInstance_ );
+        exception::assert( ( err == VK_SUCCESS ),
+                           std::format( "failed to create Vulkan instance with code {}!", string_VkResult( err ) ) );
     }
 
     // Create debug utils messanger
     if ( EngineControl::cvar()->_vk_validation.asBoolean() ) {
-        if ( const auto err =
-                 vkCreateDebugUtilsMessenger( vkInstance_, &debugUtilsMessengerCreateInfo, nullptr, &debugMessenger_ );
-             err != VK_SUCCESS ) {
-            log::fatal( "failed to set up debug messenger with code {}!\n", string_VkResult( err ) );
-        }
+        const auto err =
+            vkCreateDebugUtilsMessenger( vkInstance_, &debugUtilsMessengerCreateInfo, nullptr, &debugMessenger_ );
+        exception::assert( ( err == VK_SUCCESS ),
+                           std::format( "failed to set up debug messenger with code {}!", string_VkResult( err ) ) );
     }
 }
 

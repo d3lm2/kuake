@@ -17,6 +17,7 @@ import : context;
 import : depthimage;
 
 import engcontrol;
+import common;
 import log;
 
 namespace tire {
@@ -114,9 +115,8 @@ auto Context::makeSwapchain() -> void {
 
     {
         const auto err = vkCreateSwapchainKHR( device(), &createInfo, nullptr, &_swapchain );
-        if ( err != VK_SUCCESS ) {
-            log::fatal( "failed to create swapchain code {}\n!", string_VkResult( err ) );
-        }
+        exception::assert( ( err == VK_SUCCESS ),
+                           std::format( "failed to create swapchain with code {}!", string_VkResult( err ) ) );
     }
 
     // Get swapchain images count. Sudden, this number is
@@ -124,9 +124,8 @@ auto Context::makeSwapchain() -> void {
     // But we still try to get image count that way.
     {
         const auto err = vkGetSwapchainImagesKHR( device(), _swapchain, &_swapchainImageCount, nullptr );
-        if ( err != VK_SUCCESS ) {
-            log::fatal( "failed to get swapchain images count with code {}\n!", string_VkResult( err ) );
-        }
+        exception::assert( ( err == VK_SUCCESS ),
+                           std::format( "failed to get swapchain images count with code {}!", string_VkResult( err ) ) );
     }
 
     // Depth image
@@ -137,9 +136,10 @@ auto Context::makeFramesImages() -> void {
     // Acquire all swapchain images at one call
     std::vector<VkImage> swapChainImages;
     swapChainImages.resize( _framesCount );
-    if ( const auto err = vkGetSwapchainImagesKHR( device(), _swapchain, &_framesCount, swapChainImages.data() );
-         err != VK_SUCCESS ) {
-        log::fatal( "failed to get swapchain images with code {}\n!", string_VkResult( err ) );
+    {
+        const auto err = vkGetSwapchainImagesKHR( device(), _swapchain, &_framesCount, swapChainImages.data() );
+        exception::assert( ( err == VK_SUCCESS ),
+                           std::format( "failed to get swapchain images with code {}!", string_VkResult( err ) ) );
     }
 
     // Create frame related vulkan entities - images and image views.
@@ -168,9 +168,11 @@ auto Context::makeFramesImages() -> void {
             .subresourceRange = subResRange,
         };
 
-        if ( const auto err = vkCreateImageView( device(), &createInfo, nullptr, &_frames[i]._view );
-             err != VK_SUCCESS ) {
-            log::fatal( "failed to create swapchain image views with code {}\n!", string_VkResult( err ) );
+        {
+            const auto err = vkCreateImageView( device(), &createInfo, nullptr, &_frames[i]._view );
+            exception::assert( ( err == VK_SUCCESS ),
+                               std::format( "failed to create swapchain image view with code {}!",
+                                            string_VkResult( err ) ) );
         }
     }
 }
@@ -195,14 +197,34 @@ auto Context::makeFrames() -> void {
         VkFenceCreateInfo fenceInfo{
             .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO, .pNext = nullptr, .flags = VK_FENCE_CREATE_SIGNALED_BIT };
 
-        if ( vkCreateSemaphore( device(), &semaphoreInfo, nullptr, &_frames[i]._imageAvailableSemaphore ) !=
-                 VK_SUCCESS ||
-             vkCreateSemaphore( device(), &semaphoreInfo, nullptr, &_frames[i]._renderFinishedSemaphore ) !=
-                 VK_SUCCESS ||
-             vkCreateSemaphore( device(), &semaphoreInfo, nullptr, &_frames[i]._uploadFinishedSemaphore ) !=
-                 VK_SUCCESS ||
-             vkCreateFence( device(), &fenceInfo, nullptr, &_frames[i]._inFlightFence ) != VK_SUCCESS ) {
-            log::fatal( "failed to create semaphores!" );
+        {
+            const auto err =
+                vkCreateSemaphore( device(), &semaphoreInfo, nullptr, &_frames[i]._imageAvailableSemaphore );
+            exception::assert( ( err == VK_SUCCESS ),
+                               std::format( "failed to create image-available semaphore with code {}!",
+                                            string_VkResult( err ) ) );
+        }
+
+        {
+            const auto err =
+                vkCreateSemaphore( device(), &semaphoreInfo, nullptr, &_frames[i]._renderFinishedSemaphore );
+            exception::assert( ( err == VK_SUCCESS ),
+                               std::format( "failed to create render-finished semaphore with code {}!",
+                                            string_VkResult( err ) ) );
+        }
+
+        {
+            const auto err =
+                vkCreateSemaphore( device(), &semaphoreInfo, nullptr, &_frames[i]._uploadFinishedSemaphore );
+            exception::assert( ( err == VK_SUCCESS ),
+                               std::format( "failed to create upload-finished semaphore with code {}!",
+                                            string_VkResult( err ) ) );
+        }
+
+        {
+            const auto err = vkCreateFence( device(), &fenceInfo, nullptr, &_frames[i]._inFlightFence );
+            exception::assert( ( err == VK_SUCCESS ),
+                               std::format( "failed to create in-flight fence with code {}!", string_VkResult( err ) ) );
         }
 
         const VkCommandBufferAllocateInfo allocInfo{
@@ -212,14 +234,18 @@ auto Context::makeFrames() -> void {
             .commandBufferCount = 1,
         };
 
-        const auto err = vkAllocateCommandBuffers( device(), &allocInfo, &_frames[i]._cbPrimary );
-        if ( err != VK_SUCCESS ) {
-            log::fatal( "failed to allocate command buffers with code {}!", string_VkResult( err ) );
+        {
+            const auto err = vkAllocateCommandBuffers( device(), &allocInfo, &_frames[i]._cbPrimary );
+            exception::assert( ( err == VK_SUCCESS ),
+                               std::format( "failed to allocate primary command buffer with code {}!",
+                                            string_VkResult( err ) ) );
         }
 
-        const auto uploadErr = vkAllocateCommandBuffers( device(), &allocInfo, &_frames[i]._cbUpload );
-        if ( uploadErr != VK_SUCCESS ) {
-            log::fatal( "failed to allocate command buffers with code {}!", string_VkResult( uploadErr ) );
+        {
+            const auto err = vkAllocateCommandBuffers( device(), &allocInfo, &_frames[i]._cbUpload );
+            exception::assert( ( err == VK_SUCCESS ),
+                               std::format( "failed to allocate upload command buffer with code {}!",
+                                            string_VkResult( err ) ) );
         }
     }
 }

@@ -1,6 +1,7 @@
 
 module;
 
+#include <format>
 #include <vector>
 
 #include <vulkan/vulkan.h>
@@ -10,7 +11,7 @@ export module context : contextpools;
 
 import : vkinstance;
 import : device;
-import log;
+import common;
 
 namespace tire {
 
@@ -58,9 +59,10 @@ auto ContextPools::createCommandPool() -> void {
     poolInfo.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
     poolInfo.queueFamilyIndex = _device->graphicsFamilyQueueId();
 
-    if ( const auto err = vkCreateCommandPool( _device->get(), &poolInfo, nullptr, &commandPool_ );
-         err != VK_SUCCESS ) {
-        log::fatal( "failed to create command pool woth code {}!", string_VkResult( err ) );
+    {
+        const auto err = vkCreateCommandPool( _device->get(), &poolInfo, nullptr, &commandPool_ );
+        exception::assert( ( err == VK_SUCCESS ),
+                           std::format( "failed to create command pool with code {}!", string_VkResult( err ) ) );
     }
 }
 
@@ -86,9 +88,8 @@ auto ContextPools::createDescriptorPool() -> void {
 
     {
         const auto err = vkCreateDescriptorPool( _device->get(), &poolInfo, nullptr, &descriptorPool_ );
-        if ( err != VK_SUCCESS ) {
-            log::fatal( "failed to create descriptor pool {}!", string_VkResult( err ) );
-        }
+        exception::assert( ( err == VK_SUCCESS ),
+                           std::format( "failed to create descriptor pool with code {}!", string_VkResult( err ) ) );
     }
 }
 
