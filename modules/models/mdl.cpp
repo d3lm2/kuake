@@ -128,34 +128,27 @@ public:
         // exception::require( _mdlHeader._numFrames >= 1, [] { return "no frames"; }, exception::ErrCode::RESOURCE );
         // ===============
 
-        const auto headerSkipped = skip( sizeof( MdlHeader ) );
-
-        // if ( !headerSkipped.has_value() ) {
-        //     return std::unexpected( headerSkipped.error() );
-        // }
+        // Skip header.
+        _offset += sizeof( MdlHeader );
 
         auto skins = parseSkins( _mdlHeader._numSkins, _mdlHeader._skinWidth, _mdlHeader._skinHeight );
 
         // if ( !skins.has_value() ) {
-        //     return std::unexpected( skins.error() );
         // }
 
         auto texCoords = parseTexCoords( _mdlHeader._numVerts );
 
         // if ( !texCoords.has_value() ) {
-        //     return std::unexpected( texCoords.error() );
         // }
 
         auto triangles = parseTriangles( _mdlHeader._numTris );
 
         // if ( !triangles.has_value() ) {
-        //     return std::unexpected( triangles.error() );
         // }
 
         auto frames = parseFrames( _mdlHeader._numVerts, _mdlHeader._numFrames );
 
         // if ( !frames.has_value() ) {
-        //     return std::unexpected( frames.error() );
         // }
 
         _skins = std::move( skins.value() );
@@ -164,10 +157,7 @@ public:
         _frames = std::move( frames.value() );
 
         // if ( _offset != _data.size() ) {
-        //     return std::unexpected( MdlParseError::TRAILING_BYTES );
         // }
-
-        // exception::require( parsed.has_value(), [] { return "prasing failed"; }, exception::ErrCode::RESOURCE );
     }
 
     Mdl( const Mdl& other ) = default;
@@ -212,10 +202,9 @@ private:
     // DEAR AGENT: introduce a concept for this.
     template <typename T>
     auto read() -> std::expected<T, MdlParseError> {
-        const auto required = require( sizeof( T ) );
-
-        if ( !required.has_value() ) {
-            return std::unexpected( required.error() );
+        // Do not read past file end.
+        if ( ( _offset + sizeof( T ) ) > _data.size() ) {
+            return std::unexpected( MdlParseError::TRUNCATED_DATA );
         }
 
         if constexpr ( std::is_same_v<T, int32_t> ) {
@@ -252,10 +241,9 @@ private:
     }
 
     auto read( size_t count ) -> std::expected<std::vector<std::byte>, MdlParseError> {
-        const auto required = require( count );
-
-        if ( !required.has_value() ) {
-            return std::unexpected( required.error() );
+        // Do not read past file end.
+        if ( ( _offset + count ) > _data.size() ) {
+            return std::unexpected( MdlParseError::TRUNCATED_DATA );
         }
 
         auto bytes = std::vector<std::byte>( count );
@@ -267,32 +255,6 @@ private:
         _offset += count;
 
         return bytes;
-    }
-
-    auto skip( size_t count ) -> std::expected<void, MdlParseError> {
-        const auto required = require( count );
-
-        if ( !required.has_value() ) {
-            return std::unexpected( required.error() );
-        }
-
-        _offset += count;
-
-        return {};
-    }
-
-    [[nodiscard]]
-    auto offset() const -> size_t {
-        //
-        return _offset;
-    }
-
-    auto require( size_t count ) const -> std::expected<void, MdlParseError> {
-        if ( ( _offset + count ) > _data.size() ) {
-            return std::unexpected( MdlParseError::TRUNCATED_DATA );
-        }
-
-        return {};
     }
 
     // Parses numSkins skin entries, each a single skinWidth * skinHeight
