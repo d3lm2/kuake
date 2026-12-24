@@ -834,27 +834,20 @@ private:
             for ( size_t j{ 0 }; j < numEdges; ++j ) {
                 const auto surfEdge = _surfEdges[firstEdge + j];
 
-                // A negative surfedge marks a counterclockwise edge use, the
-                // index is widened to 64 bits so negating the most negative
-                // surfedge cannot overflow.
-                auto edgeIndex = int64_t{};
+                // A negative surfedge marks a counterclockwise edge use.
+                const auto isCounterclockwise = ( surfEdge < 0 );
 
-                if ( surfEdge < 0 ) {
-                    edgeIndex = -static_cast<int64_t>( surfEdge );
-                } else {
-                    edgeIndex = surfEdge;
-                }
+                const auto edgeIndex = std::abs( surfEdge );
 
                 // === PARANOID ===
-                exception::require( ( static_cast<size_t>( edgeIndex ) < _edges.size() ),
-                                    "surface edge index is out of range" );
+                exception::require( ( edgeIndex < _edges.size() ), "surface edge index is out of range" );
                 // ================
 
                 const auto& edge = _edges[static_cast<size_t>( edgeIndex )];
 
                 auto vertIndex = size_t{};
 
-                if ( surfEdge < 0 ) {
+                if ( isCounterclockwise ) {
                     vertIndex = static_cast<size_t>( edge._v[1] );
                 } else {
                     vertIndex = static_cast<size_t>( edge._v[0] );
