@@ -11,4 +11,3 @@ export import : converters;
 export import : cmdopt;
 export import : exception;
 export import : endpoint;
-export import : assert;

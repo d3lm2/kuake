@@ -57,20 +57,13 @@ protected:
     // Loads the named map from the paks and parses it into the shared Bsp,
     // any missing lump or parse failure throws.
     auto loadMapBsp( std::string_view levelName ) -> void {
+        //
+
         auto data = _paks->getLump( levelName );
 
-        // TODO: No such map.
-        if ( !data.has_value() ) {
-            throw exception::bad_quake_resource( std::format( "level: entry {} not found in loaded paks", levelName ) );
-        }
+        exception::require( data.has_value(), std::format( "level entry {} not found in loaded paks", levelName ) );
 
-        try {
-            _level = std::make_unique<Bsp>( std::move( *data ) );
-        } catch ( const exception::bad_quake_resource& e ) {
-            log::fatal( "bad quake resource exception caught, message:\n{}", e.what() );
-        } catch ( const exception::bad_value& e ) {
-            log::fatal( "bad value exception caught, message:\n{}", e.what() );
-        }
+        _level = std::make_unique<Bsp>( std::move( *data ) );
     }
 
 protected:

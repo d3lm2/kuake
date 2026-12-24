@@ -89,7 +89,13 @@ export struct LevelClient final : Level {
     // and build the level graph for the client render passes.
     auto loadLevel( std::string_view levelName ) -> void override {
         //
-        loadMapBsp( levelName );
+
+        try {
+            loadMapBsp( levelName );
+        } catch ( const exception::bad_value& e ) {
+            // TODO: We can handle this, right?
+            log::fatal( "bad value exception caught, message:\n{}", e.what() );
+        }
 
         buildLevelGraph();
     }

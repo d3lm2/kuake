@@ -100,7 +100,7 @@ private:
 
         {
             const auto err = vkCreateSampler( Context::instance().device(), &baseInfo, nullptr, &_baseSampler );
-            assertAndThrow( err == VK_SUCCESS,
+            exception::require( err == VK_SUCCESS,
                             std::format( "BrushDrawable base sampler creation failed: {}", string_VkResult( err ) ) );
         }
 
@@ -121,7 +121,7 @@ private:
 
         {
             const auto err = vkCreateSampler( Context::instance().device(), &lightmapInfo, nullptr, &_lightmapSampler );
-            assertAndThrow( err == VK_SUCCESS, std::format( "BrushDrawable lightmap sampler creation failed: {}",
+            exception::require( err == VK_SUCCESS, std::format( "BrushDrawable lightmap sampler creation failed: {}",
                                                             string_VkResult( err ) ) );
         }
     }
@@ -138,7 +138,7 @@ private:
 
         {
             const auto err = vkAllocateDescriptorSets( Context::instance().device(), &allocInfo, &_descSet );
-            assertAndThrow( err == VK_SUCCESS, std::format( "BrushDrawable descriptor set allocation failed: {}",
+            exception::require( err == VK_SUCCESS, std::format( "BrushDrawable descriptor set allocation failed: {}",
                                                             string_VkResult( err ) ) );
         }
 

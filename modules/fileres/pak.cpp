@@ -30,7 +30,7 @@ public:
         , _entries{}
         , _cache{} {
         //
-        assertAndThrow( _pakFile.is_open(), std::format( "cannot open file: {}", _path.string() ) );
+        exception::require( _pakFile.is_open(), std::format( "cannot open file: {}", _path.string() ) );
 
         _pakFile.seekg( 0, std::ios::end );
 
@@ -40,15 +40,15 @@ public:
 
         _fileSize = fileBytes;
 
-        assertAndThrow( _fileSize >= sizeof( PakHeaderRaw ), std::format( "short read on header: {}", _path.string() ) );
+        exception::require( _fileSize >= sizeof( PakHeaderRaw ), std::format( "short read on header: {}", _path.string() ) );
 
         auto header = PakHeaderRaw{};
 
         _pakFile.read( reinterpret_cast<char*>( &header ), static_cast<std::streamsize>( sizeof( PakHeaderRaw ) ) );
 
-        assertAndThrow( static_cast<bool>( _pakFile ), std::format( "short read on header: {}", _path.string() ) );
+        exception::require( static_cast<bool>( _pakFile ), std::format( "short read on header: {}", _path.string() ) );
 
-        assertAndThrow( std::memcmp( header._id, pakMagic, d_pakMagicSize ) == 0,
+        exception::require( std::memcmp( header._id, pakMagic, d_pakMagicSize ) == 0,
                         std::format( "bad magic, not a PAK file: {}", _path.string() ) );
 
         const auto dirOffset{ static_cast<size_t>( header._offset ) };
@@ -137,11 +137,11 @@ private:
 
     // Called in constructor.
     auto parseDirectory( size_t dirOffset, size_t dirSize ) -> void {
-        assertAndThrow( ( dirSize % d_pakEntrySize ) == 0,
+        exception::require( ( dirSize % d_pakEntrySize ) == 0,
                         std::format( "directory size {} is not a multiple of {}: {}", dirSize, d_pakEntrySize,
                                      _path.string() ) );
 
-        assertAndThrow( ( dirOffset + dirSize ) <= _fileSize, std::format( "truncated directory: {}", _path.string() ) );
+        exception::require( ( dirOffset + dirSize ) <= _fileSize, std::format( "truncated directory: {}", _path.string() ) );
 
         auto dirBytes = std::vector<std::byte>{};
         dirBytes.resize( dirSize );
@@ -151,7 +151,7 @@ private:
 
             _pakFile.read( reinterpret_cast<char*>( dirBytes.data() ), static_cast<std::streamsize>( dirSize ) );
 
-            assertAndThrow( static_cast<bool>( _pakFile ), std::format( "short read on file: {}", _path.string() ) );
+            exception::require( static_cast<bool>( _pakFile ), std::format( "short read on file: {}", _path.string() ) );
         }
 
         const auto entryCount{ dirSize / d_pakEntrySize };

@@ -83,11 +83,11 @@ public:
         : _bspData{ std::move( bspData ) } {
         //
         // Reads BSP header blob and validates the data size and version.
-        assertAndThrow( ( _bspData.size() >= sizeof( BspHeader ) ), "data is smaller than the BSP header" );
+        exception::require( ( _bspData.size() >= sizeof( BspHeader ) ), "data is smaller than the BSP header" );
 
         std::memcpy( &_bspHeader, _bspData.data(), sizeof( _bspHeader ) );
 
-        assertAndThrow( ( _bspHeader._version == d_bspVersion ), "unsupported BSP version" );
+        exception::require( ( _bspHeader._version == d_bspVersion ), "unsupported BSP version" );
 
         // Reads bsp lumps.
         const auto rawLumps = readRawLumps();
@@ -98,7 +98,7 @@ public:
         const auto worldRoot = _models.front()._headnode[1];
 
         // The world hull root must address a clipnode or a leaf contents.
-        assertAndThrow( ( ( worldRoot < 0 ) || ( static_cast<size_t>( worldRoot ) < _clipNodes.size() ) ),
+        exception::require( ( ( worldRoot < 0 ) || ( static_cast<size_t>( worldRoot ) < _clipNodes.size() ) ),
                         "world hull root is outside clip nodes" );
 
         // Process data.
@@ -382,7 +382,7 @@ private:
             // NOTE: For loop just for checks.
             for ( const auto& node : _nodes ) {
                 // === PARANOID ===
-                assertAndThrow(
+                exception::require(
                     ( ( node._planeNum >= 0 ) && ( static_cast<size_t>( node._planeNum ) < _planes.size() ) ),
                     "node plane index is out of range" );
                 // ================
@@ -405,14 +405,14 @@ private:
             // NOTE: For loop just for checks.
             for ( const auto& clipNode : _clipNodes ) {
                 // === PARANOID ===
-                assertAndThrow(
+                exception::require(
                     ( ( clipNode._planeNum >= 0 ) && ( static_cast<size_t>( clipNode._planeNum ) < _planes.size() ) ),
                     "clip node plane index is out of range" );
                 // ================
 
                 for ( const auto child : clipNode._children ) {
                     // === PARANOID ===
-                    assertAndThrow( ( ( child < 0 ) || ( static_cast<size_t>( child ) < _clipNodes.size() ) ),
+                    exception::require( ( ( child < 0 ) || ( static_cast<size_t>( child ) < _clipNodes.size() ) ),
                                     "clip node child index is out of range" );
                     // ================
                 }
@@ -451,7 +451,7 @@ private:
             // NOTE: For loop just for checks.
             for ( const auto& model : _models ) {
                 // === PARANOID ===
-                assertAndThrow( ( ( model._firstFace >= 0 ) && ( model._numFaces >= 0 ) ),
+                exception::require( ( ( model._firstFace >= 0 ) && ( model._numFaces >= 0 ) ),
                                 "model face range is negative" );
                 // ================
 
@@ -459,7 +459,7 @@ private:
                 const auto numFaces = static_cast<size_t>( model._numFaces );
 
                 // === PARANOID ===
-                assertAndThrow( ( ( firstFace <= _faces.size() ) && ( numFaces <= ( _faces.size() - firstFace ) ) ),
+                exception::require( ( ( firstFace <= _faces.size() ) && ( numFaces <= ( _faces.size() - firstFace ) ) ),
                                 "model face range exceeds faces lump" );
                 // ================
             }
@@ -467,7 +467,7 @@ private:
             // A map without any model carries no collision at all.
             //
             // === PARANOID ===
-            assertAndThrow( ( !_models.empty() ), "models lump is empty" );
+            exception::require( ( !_models.empty() ), "models lump is empty" );
             // ================
         }
 
@@ -481,24 +481,24 @@ private:
         const auto& lump = _bspHeader._miptex;
 
         // === PARANOID ===
-        assertAndThrow( ( ( lump._offset <= _bspData.size() ) && ( lump._size <= _bspData.size() - lump._offset ) ),
+        exception::require( ( ( lump._offset <= _bspData.size() ) && ( lump._size <= _bspData.size() - lump._offset ) ),
                         "miptex lump exceeds data bounds" );
 
-        assertAndThrow( lump._size >= sizeof( int32_t ), "miptex lump is missing texture count" );
+        exception::require( lump._size >= sizeof( int32_t ), "miptex lump is missing texture count" );
         // ================
 
         auto directory = BspMiptexLump{};
         std::memcpy( &directory._numMiptex, _bspData.data() + lump._offset, sizeof( directory._numMiptex ) );
 
         // === PARANOID ===
-        assertAndThrow( ( ( directory._numMiptex >= 0 ) && ( directory._numMiptex <= d_maxMapTextures ) ),
+        exception::require( ( ( directory._numMiptex >= 0 ) && ( directory._numMiptex <= d_maxMapTextures ) ),
                         "miptex texture count is out of range" );
         // ================
 
         const auto offsetsSize = static_cast<size_t>( directory._numMiptex ) * sizeof( int32_t );
 
         // === PARANOID ===
-        assertAndThrow( ( sizeof( int32_t ) + offsetsSize ) <= lump._size, "miptex offset table exceeds lump bounds" );
+        exception::require( ( sizeof( int32_t ) + offsetsSize ) <= lump._size, "miptex offset table exceeds lump bounds" );
         // ================
 
         directory._dataOfs.resize( static_cast<size_t>( directory._numMiptex ) );
@@ -522,7 +522,7 @@ private:
             const auto miptexOffset = lump._offset + static_cast<size_t>( slotOffset );
 
             // === PARANOID ===
-            assertAndThrow(
+            exception::require(
                 ( ( miptexOffset <= _bspData.size() ) && ( sizeof( Miptex ) <= _bspData.size() - miptexOffset ) ),
                 "miptex header exceeds data bounds" );
             // ================
@@ -560,7 +560,7 @@ private:
                 const auto levelCount = static_cast<size_t>( levelWidth ) * static_cast<size_t>( levelHeight );
 
                 // === PARANOID ===
-                assertAndThrow(
+                exception::require(
                     ( ( levelOffset <= _bspData.size() ) && ( levelCount <= _bspData.size() - levelOffset ) ),
                     "mip level pixels exceed data bounds" );
                 // ================
@@ -677,7 +677,7 @@ private:
 
             // A block wider than the atlas cannot be placed at all, the map
             // data is broken beyond what this renderer accepts.
-            assertAndThrow( ( block._smax <= d_bspAtlasWidth ),
+            exception::require( ( block._smax <= d_bspAtlasWidth ),
                             std::format( "face {} lightmap is wider than atlas", i ) );
 
             // Shelf packing: roll over to the next shelf row when the block
@@ -726,7 +726,7 @@ private:
             const auto sampleCount = static_cast<int64_t>( block._smax ) * static_cast<int64_t>( block._tmax );
             const auto sampleEnd = static_cast<int64_t>( block._lightOffset ) + sampleCount;
 
-            assertAndThrow( ( sampleEnd <= static_cast<int64_t>( _lightData.size() ) ),
+            exception::require( ( sampleEnd <= static_cast<int64_t>( _lightData.size() ) ),
                             std::format( "face {} lightmap samples exceed lighting lump", i ) );
 
             for ( size_t row{ 0 }; row < block._tmax; ++row ) {
@@ -775,15 +775,15 @@ private:
             const auto& bspFace = _faces[i];
 
             // === PARANOID ===
-            assertAndThrow(
+            exception::require(
                 ( ( bspFace._planeNum >= 0 ) && ( static_cast<size_t>( bspFace._planeNum ) < _planes.size() ) ),
                 "face plane index is out of range" );
 
-            assertAndThrow(
+            exception::require(
                 ( ( bspFace._texInfo >= 0 ) && ( static_cast<size_t>( bspFace._texInfo ) < _texInfo.size() ) ),
                 "face texture info index is out of range" );
 
-            assertAndThrow( ( ( bspFace._firstEdge >= 0 ) && ( bspFace._numEdges >= 0 ) ),
+            exception::require( ( ( bspFace._firstEdge >= 0 ) && ( bspFace._numEdges >= 0 ) ),
                             "face edge range is negative" );
             // ================
 
@@ -791,7 +791,7 @@ private:
             const auto numEdges = static_cast<size_t>( bspFace._numEdges );
 
             // === PARANOID ===
-            assertAndThrow( ( ( firstEdge <= _surfEdges.size() ) && ( numEdges <= _surfEdges.size() - firstEdge ) ),
+            exception::require( ( ( firstEdge <= _surfEdges.size() ) && ( numEdges <= _surfEdges.size() - firstEdge ) ),
                             "face edge range exceeds surfedges lump" );
             // ================
 
@@ -843,7 +843,7 @@ private:
                 }
 
                 // === PARANOID ===
-                assertAndThrow( ( static_cast<size_t>( edgeIndex ) < _edges.size() ),
+                exception::require( ( static_cast<size_t>( edgeIndex ) < _edges.size() ),
                                 "surface edge index is out of range" );
                 // ================
 
@@ -858,7 +858,7 @@ private:
                 }
 
                 // === PARANOID ===
-                assertAndThrow( ( vertIndex < _vertices.size() ), "edge vertex index is out of range" );
+                exception::require( ( vertIndex < _vertices.size() ), "edge vertex index is out of range" );
                 // ================
 
                 const auto& position = _vertices[vertIndex]._point;
