@@ -13,6 +13,7 @@ module;
 
 export module vkresources : textureimage;
 
+import common;
 import context;
 import image;
 
@@ -41,7 +42,8 @@ export struct TextureImage final {
     explicit TextureImage( const RGBAImage& image )
         : _imageFormat{ VK_FORMAT_R8G8B8A8_SRGB } {
         //
-        const VkDeviceSize imageSize = static_cast<VkDeviceSize>( image.width() ) * static_cast<VkDeviceSize>( image.height() ) *
+        const VkDeviceSize imageSize = static_cast<VkDeviceSize>( image.width() ) *
+                                       static_cast<VkDeviceSize>( image.height() ) *
                                        static_cast<VkDeviceSize>( image.components() );
 
         _imageExtent = VkExtent3D{
@@ -128,11 +130,8 @@ private:
         {
             const auto err = vmaCreateBuffer( Context::instance().allocator(), &bufferInfo, &vmaallocInfo, &buffer,
                                               &_bufferAllocation, nullptr );
-            if ( err != VK_SUCCESS ) {
-                // NOTE: fatal.
-                std::println( "error while creating staging buffer {}", string_VkResult( err ) );
-                std::terminate();
-            }
+            exception::assert( ( err == VK_SUCCESS ),
+                               std::format( "error while creating staging buffer {}", string_VkResult( err ) ) );
         }
     }
 
@@ -320,11 +319,8 @@ private:
 
         {
             const auto err = vkCreateImageView( Context::instance().device(), &imageinfo, nullptr, &_imageView );
-            if ( err != VK_SUCCESS ) {
-                // NOTE: fatal.
-                std::println( "error while create image view {}", string_VkResult( err ) );
-                std::terminate();
-            }
+            exception::assert( ( err == VK_SUCCESS ),
+                               std::format( "error while create image view {}", string_VkResult( err ) ) );
         }
     }
 

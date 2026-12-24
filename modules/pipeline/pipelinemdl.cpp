@@ -4,6 +4,7 @@ module;
 #include <cstddef>
 #include <cstring>
 #include <vector>
+#include <format>
 
 #include <vulkan/vulkan.h>
 #include <vulkan/vulkan_core.h>
@@ -13,9 +14,10 @@ module;
 
 export module pipeline : pipelinemdl;
 
+import common;
 import context;
-import log;
 import program;
+import log;
 
 import : pipeline;
 
@@ -256,10 +258,12 @@ export struct PipelineMdl final : Pipeline {
             .pBindings = &lightsBind,
         };
 
-        if ( const auto err = vkCreateDescriptorSetLayout( Context::instance().device(), &lightsDescSetCreateInfo,
-                                                           nullptr, &_lightsDescSetLayout );
-             err != VK_SUCCESS ) {
-            log::fatal( "failed to create lights descriptor set layout with code {}!", string_VkResult( err ) );
+        {
+            const auto err = vkCreateDescriptorSetLayout( Context::instance().device(), &lightsDescSetCreateInfo,
+                                                          nullptr, &_lightsDescSetLayout );
+            exception::assert(
+                ( err == VK_SUCCESS ),
+                std::format( "failed to create lights descriptor set layout with code {}!", string_VkResult( err ) ) );
         }
 
         std::array<VkDescriptorSetLayout, 2> descSetLayouts{ _textureDescSetLayout, _lightsDescSetLayout };
@@ -284,10 +288,11 @@ export struct PipelineMdl final : Pipeline {
             .pPushConstantRanges = pushConstantRanges.data(),
         };
 
-        if ( const auto err =
-                 vkCreatePipelineLayout( Context::instance().device(), &pipelineLayoutInfo, nullptr, &_layout );
-             err != VK_SUCCESS ) {
-            log::fatal( "failed to create pipeline layout with code {}!", string_VkResult( err ) );
+        {
+            const auto err =
+                vkCreatePipelineLayout( Context::instance().device(), &pipelineLayoutInfo, nullptr, &_layout );
+            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create pipeline layout with code {}!",
+                                                                   string_VkResult( err ) ) );
         }
 
         auto renderingInfo = VkPipelineRenderingCreateInfo{ VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO };
@@ -318,10 +323,11 @@ export struct PipelineMdl final : Pipeline {
             .basePipelineIndex = -1,
         };
 
-        if ( const auto err = vkCreateGraphicsPipelines( Context::instance().device(), VK_NULL_HANDLE, 1, &pipelineInfo,
-                                                         nullptr, &_pipeline );
-             err != VK_SUCCESS ) {
-            log::fatal( "failed to create graphics pipeline with code {}!", string_VkResult( err ) );
+        {
+            const auto err = vkCreateGraphicsPipelines( Context::instance().device(), VK_NULL_HANDLE, 1, &pipelineInfo,
+                                                        nullptr, &_pipeline );
+            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create graphics pipeline with code {}!",
+                                                                   string_VkResult( err ) ) );
         }
 
         initLightsUbo();
@@ -345,7 +351,8 @@ export struct PipelineMdl final : Pipeline {
     // with any number of frames in flight.
     auto updateLights( const void* data, const size_t size ) -> void override {
         if ( size > d_lightsUboBytes ) {
-            log::fatal( "lights data block of {} bytes exceeds the lights UBO size {}", size, d_lightsUboBytes );
+            log::warning( "lights data block of {} bytes exceeds the lights UBO size {}", size, d_lightsUboBytes );
+            return;
         }
 
         if ( std::memcmp( _lightsMapped, data, size ) == 0 ) {
@@ -374,10 +381,11 @@ private:
             .usage = VMA_MEMORY_USAGE_CPU_TO_GPU,
         };
 
-        if ( const auto err = vmaCreateBuffer( Context::instance().allocator(), &bufferInfo, &allocInfo, &_lightsBuffer,
-                                               &_lightsAllocation, nullptr );
-             err != VK_SUCCESS ) {
-            log::fatal( "failed to create lights UBO buffer with code {}!", string_VkResult( err ) );
+        {
+            const auto err = vmaCreateBuffer( Context::instance().allocator(), &bufferInfo, &allocInfo, &_lightsBuffer,
+                                              &_lightsAllocation, nullptr );
+            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create lights UBO buffer with code {}!",
+                                                                   string_VkResult( err ) ) );
         }
 
         auto allocationInfo = VmaAllocationInfo{};
@@ -399,9 +407,11 @@ private:
             .pSetLayouts = &_lightsDescSetLayout,
         };
 
-        if ( const auto err = vkAllocateDescriptorSets( Context::instance().device(), &allocInfo, &_lightsDescSet );
-             err != VK_SUCCESS ) {
-            log::fatal( "PipelineMdl descriptor set allocation failed: {}", string_VkResult( err ) );
+        {
+            const auto err = vkAllocateDescriptorSets( Context::instance().device(), &allocInfo, &_lightsDescSet );
+
+            exception::assert( ( err == VK_SUCCESS ), std::format( "PipelineMdl descriptor set allocation failed: {}",
+                                                                   string_VkResult( err ) ) );
         }
 
         const auto bufferInfo = VkDescriptorBufferInfo{

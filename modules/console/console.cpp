@@ -20,6 +20,7 @@ module;
 
 export module console : console;
 
+import common;
 import algebra;
 import context;
 import engcontrol;
@@ -98,11 +99,7 @@ export struct Console
         const auto basePath = EngineControl::basePath().string();
         const auto fontFile = EngineControl::cvar()->_scr_uifont._string;
 
-        try {
-            _fontImage = std::make_shared<TextureImage>( Image{ basePath + "/assets/" + fontFile } );
-        } catch ( std::exception& e ) {
-            log::fatal( "font image {}", e.what() );
-        }
+        _fontImage = std::make_shared<TextureImage>( Image{ basePath + "/assets/" + fontFile } );
 
         _pipeline = std::make_shared<PipelineUi>();
 

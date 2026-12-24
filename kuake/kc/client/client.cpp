@@ -46,7 +46,14 @@ export struct KuakeClient final
         : _paks{ std::move( paks ) }
         , _isImAlone{ alone } {
         //
-        initWindowAndContext();
+        try {
+            initWindowAndContext();
+        } catch ( const exception::bad_value& e ) {
+            log::error( "error durning window initialization: {}\n", e.what() );
+
+            throw exception::fatal{ "terminate" };
+        }
+
         initWindowCallbacks();
 
         // At this point and further vulkan context
@@ -59,8 +66,10 @@ export struct KuakeClient final
         // Initialize Console object.
         try {
             _console = std::make_shared<tire::Console>();
-        } catch ( const std::runtime_error& e ) {
-            tire::log::fatal( "Exception thrown while creating ui:\n{}", e.what() );
+        } catch ( const exception::bad_value& e ) {
+            log::error( "exception thrown while creating Console:\n{}", e.what() );
+
+            throw exception::fatal{ "terminate" };
         }
 
         // Init commands.

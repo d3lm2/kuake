@@ -18,8 +18,9 @@ module;
 
 export module client : glfw;
 
-import : keys;
+import common;
 
+import : keys;
 import : client;
 
 namespace tire {
@@ -376,8 +377,9 @@ auto KuakeClient::terminateWindow() -> void {
 }
 
 auto KuakeClient::initWindowAndContext() -> void {
-    if ( glfwInit() != GLFW_TRUE ) {
-        tire::log::fatal( "glfw init faild!" );
+    {
+        const auto r = glfwInit();
+        exception::require( r == GLFW_TRUE, "can't init GLFW", exception::ErrCode::RENDER );
     }
 
     glfwSetErrorCallback( []( int, const char* err_str ) -> void {
@@ -396,9 +398,7 @@ auto KuakeClient::initWindowAndContext() -> void {
     const auto windowTitle = tire::EngineControl::cvar()->_application_name._string;
     _window = glfwCreateWindow( width, height, windowTitle.c_str(), nullptr, nullptr );
 
-    if ( !_window ) {
-        tire::log::fatal( "glfw window create faild!" );
-    }
+    exception::require( _window != nullptr, "can't init window", exception::ErrCode::RENDER );
 
     // Grab the cursor for mouse look: the pointer is hidden and locked
     // to the window, the cursor callback reports raw position deltas.

@@ -49,4 +49,12 @@ export auto require( bool condition, std::string msg, exception::ErrCode code = 
     }
 }
 
+export auto assert( bool condition, std::string msg ) -> void {
+    //
+
+    if ( !condition ) {
+        throw exception::fatal{ std::move( msg ) };
+    }
+}
+
 }  // namespace tire::exception

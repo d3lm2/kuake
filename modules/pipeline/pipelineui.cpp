@@ -1,6 +1,7 @@
 module;
 
 #include <vector>
+#include <format>
 
 #include <vulkan/vulkan.h>
 #include <vulkan/vulkan_core.h>
@@ -8,6 +9,7 @@ module;
 
 export module pipeline : pipelineui;
 
+import common;
 import context;
 import log;
 import program;
@@ -258,10 +260,11 @@ export struct PipelineUi final : Pipeline {
             .basePipelineIndex = -1,
         };
 
-        if ( const auto err = vkCreateGraphicsPipelines( Context::instance().device(), VK_NULL_HANDLE, 1, &pipelineInfo,
-                                                         nullptr, &_pipeline );
-             err != VK_SUCCESS ) {
-            log::fatal( "failed to create graphics pipeline with code {}!", string_VkResult( err ) );
+        {
+            const auto err = vkCreateGraphicsPipelines( Context::instance().device(), VK_NULL_HANDLE, 1, &pipelineInfo,
+                                                        nullptr, &_pipeline );
+            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create graphics pipeline with code {}!",
+                                                                   string_VkResult( err ) ) );
         }
     }
 
