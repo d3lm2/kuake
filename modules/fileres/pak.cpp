@@ -30,9 +30,7 @@ public:
         , _entries{}
         , _cache{} {
         //
-        if ( !_pakFile.is_open() ) {
-            throw exception::bad_quake_resource( std::format( "cannot open file: {}", _path.string() ) );
-        }
+        assertAndThrow( _pakFile.is_open(), std::format( "cannot open file: {}", _path.string() ) );
 
         _pakFile.seekg( 0, std::ios::end );
 
@@ -42,21 +40,16 @@ public:
 
         _fileSize = fileBytes;
 
-        if ( _fileSize < sizeof( PakHeaderRaw ) ) {
-            throw exception::bad_quake_resource( std::format( "short read on header: {}", _path.string() ) );
-        }
+        assertAndThrow( _fileSize >= sizeof( PakHeaderRaw ), std::format( "short read on header: {}", _path.string() ) );
 
         auto header = PakHeaderRaw{};
 
         _pakFile.read( reinterpret_cast<char*>( &header ), static_cast<std::streamsize>( sizeof( PakHeaderRaw ) ) );
 
-        if ( !_pakFile ) {
-            throw exception::bad_quake_resource( std::format( "short read on header: {}", _path.string() ) );
-        }
+        assertAndThrow( static_cast<bool>( _pakFile ), std::format( "short read on header: {}", _path.string() ) );
 
-        if ( std::memcmp( header._id, pakMagic, d_pakMagicSize ) != 0 ) {
-            throw exception::bad_quake_resource( std::format( "bad magic, not a PAK file: {}", _path.string() ) );
-        }
+        assertAndThrow( std::memcmp( header._id, pakMagic, d_pakMagicSize ) == 0,
+                        std::format( "bad magic, not a PAK file: {}", _path.string() ) );
 
         const auto dirOffset{ static_cast<size_t>( header._offset ) };
         const auto dirSize{ static_cast<size_t>( header._size ) };
@@ -144,14 +137,11 @@ private:
 
     // Called in constructor.
     auto parseDirectory( size_t dirOffset, size_t dirSize ) -> void {
-        if ( ( dirSize % d_pakEntrySize ) != 0 ) {
-            throw exception::bad_quake_resource( std::format( "directory size {} is not a multiple of {}: {}", dirSize,
-                                                              d_pakEntrySize, _path.string() ) );
-        }
+        assertAndThrow( ( dirSize % d_pakEntrySize ) == 0,
+                        std::format( "directory size {} is not a multiple of {}: {}", dirSize, d_pakEntrySize,
+                                     _path.string() ) );
 
-        if ( ( dirOffset + dirSize ) > _fileSize ) {
-            throw exception::bad_quake_resource( std::format( "truncated directory: {}", _path.string() ) );
-        }
+        assertAndThrow( ( dirOffset + dirSize ) <= _fileSize, std::format( "truncated directory: {}", _path.string() ) );
 
         auto dirBytes = std::vector<std::byte>{};
         dirBytes.resize( dirSize );
@@ -161,9 +151,7 @@ private:
 
             _pakFile.read( reinterpret_cast<char*>( dirBytes.data() ), static_cast<std::streamsize>( dirSize ) );
 
-            if ( !_pakFile ) {
-                throw exception::bad_quake_resource( std::format( "short read on file: {}", _path.string() ) );
-            }
+            assertAndThrow( static_cast<bool>( _pakFile ), std::format( "short read on file: {}", _path.string() ) );
         }
 
         const auto entryCount{ dirSize / d_pakEntrySize };

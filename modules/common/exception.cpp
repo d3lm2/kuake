@@ -23,6 +23,14 @@ export struct bad_value final : std::runtime_error {
         //
     }
 
+    [[nodiscard]] 
+    auto code() const noexcept -> ErrCode {
+        //
+        return _code;
+    }
+
+    private:
+    
     ErrCode _code{ ErrCode::UNDEIFNED };
 };
 
