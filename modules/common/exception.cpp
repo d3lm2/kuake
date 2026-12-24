@@ -48,8 +48,9 @@ template <MessageFactory FUNC>
 export auto require( bool condition, FUNC&& func, exception::ErrCode code = exception::ErrCode::UNDEIFNED ) -> void {
     //
 
-    if ( !condition ) {
-        throw exception::bad_value{ std::forward<FUNC>( func )(), code };
+    if ( !condition ) [[unlikely]] {
+        auto&& s = std::forward<FUNC>( func )();
+        throw exception::bad_value{ std::string{ s }, code };
     }
 }
 
@@ -57,8 +58,9 @@ template <MessageFactory FUNC>
 export auto assert( bool condition, FUNC&& func ) -> void {
     //
 
-    if ( !condition ) {
-        throw exception::fatal{ std::forward<FUNC>( func )() };
+    if ( !condition ) [[unlikely]] {
+        auto&& s = std::forward<FUNC>( func )();
+        throw exception::fatal{ std::string{ s } };
     }
 }
 
