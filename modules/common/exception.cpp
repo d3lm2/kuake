@@ -2,6 +2,7 @@ module;
 
 #include <stdexcept>
 #include <string>
+#include <concepts>
 
 export module common : exception;
 
@@ -40,20 +41,24 @@ private:
     ErrCode _code{ ErrCode::UNDEIFNED };
 };
 
-export auto require( bool condition, std::string msg, exception::ErrCode code = exception::ErrCode::UNDEIFNED )
-    -> void {
+template <typename F>
+concept MessageFactory = std::invocable<F> && std::convertible_to<std::invoke_result_t<F>, std::string>;
+
+template <MessageFactory FUNC>
+export auto require( bool condition, FUNC&& func, exception::ErrCode code = exception::ErrCode::UNDEIFNED ) -> void {
     //
 
     if ( !condition ) {
-        throw exception::bad_value{ std::move( msg ), code };
+        throw exception::bad_value{ std::forward<FUNC>( func )(), code };
     }
 }
 
-export auto assert( bool condition, std::string msg ) -> void {
+template <MessageFactory FUNC>
+export auto assert( bool condition, FUNC&& func ) -> void {
     //
 
     if ( !condition ) {
-        throw exception::fatal{ std::move( msg ) };
+        throw exception::fatal{ std::forward<FUNC>( func )() };
     }
 }
 
