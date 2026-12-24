@@ -92,8 +92,10 @@ public:
         // Reads bsp lumps.
         const auto rawLumps = readRawLumps();
 
-        exception::require( rawLumps.has_value(), std::format( "prasing failed: {}", rawLumps.error() ),
-                            exception::ErrCode::RESOURCE );
+        if ( !rawLumps.has_value() ) {
+            throw exception::bad_value{ std::format( "parsing failed: {}", rawLumps.error() ),
+                                        exception::ErrCode::RESOURCE };
+        }
 
         const auto worldRoot = _models.front()._headnode[1];
 

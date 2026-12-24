@@ -360,10 +360,6 @@ export struct PipelineMdl final : Pipeline {
             return;
         }
 
-        if ( std::memcmp( _lightsMapped, data, size ) == 0 ) {
-            return;
-        }
-
         std::memcpy( _lightsMapped, data, size );
     }
 
