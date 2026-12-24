@@ -17,21 +17,29 @@ export enum class ErrCode {
 };
 
 export struct bad_value final : std::runtime_error {
-    bad_value(  std::string msg,ErrCode code )
+    bad_value( std::string msg, ErrCode code )
         : std::runtime_error{ msg }
         , _code{ code } {
         //
     }
 
-    [[nodiscard]] 
+    [[nodiscard]]
     auto code() const noexcept -> ErrCode {
         //
         return _code;
     }
 
-    private:
-    
+private:
     ErrCode _code{ ErrCode::UNDEIFNED };
 };
+
+export auto require( bool condition, std::string msg, exception::ErrCode code = exception::ErrCode::UNDEIFNED )
+    -> void {
+    //
+
+    if ( !condition ) {
+        throw exception::bad_value{ std::move( msg ), code };
+    }
+}
 
 }  // namespace tire::exception

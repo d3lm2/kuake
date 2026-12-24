@@ -105,10 +105,7 @@ public:
         //
         const auto parsed = parse();
 
-        if ( !parsed.has_value() ) {
-            throw exception::bad_quake_resource{
-                mdlParseErrorMessage( parsed.error(), _mdlHeader, _data.size(), _offset ) };
-        }
+        exception::require(parsed.has_value(), "prasing failed", exception::ErrCode::RESOURCE);
     }
 
     Mdl( const Mdl& other ) = default;

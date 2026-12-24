@@ -92,9 +92,8 @@ public:
         // Reads bsp lumps.
         const auto rawLumps = readRawLumps();
 
-        if ( !rawLumps.has_value() ) {
-            throw exception::bad_quake_resource( rawLumps.error() );
-        }
+        exception::require( rawLumps.has_value(), std::format( "prasing failed: {}", rawLumps.error() ),
+                            exception::ErrCode::RESOURCE );
 
         const auto worldRoot = _models.front()._headnode[1];
 
@@ -499,8 +498,7 @@ private:
         const auto offsetsSize = static_cast<size_t>( directory._numMiptex ) * sizeof( int32_t );
 
         // === PARANOID ===
-        assertAndThrow( ( sizeof( int32_t ) + offsetsSize ) <= lump._size,
-                        "miptex offset table exceeds lump bounds" );
+        assertAndThrow( ( sizeof( int32_t ) + offsetsSize ) <= lump._size, "miptex offset table exceeds lump bounds" );
         // ================
 
         directory._dataOfs.resize( static_cast<size_t>( directory._numMiptex ) );

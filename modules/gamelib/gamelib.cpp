@@ -98,8 +98,6 @@ public:
 
         try {
             _progData = std::make_shared<ProgData>( std::move( progsBytes ) );
-        } catch ( const exception::bad_quake_resource& e ) {
-            log::fatal( "bad quake resource exception caught, message:\n{}", e.what() );
         } catch ( const exception::bad_value& e ) {
             log::fatal( "bad value exception caught, message:\n{}", e.what() );
         }
