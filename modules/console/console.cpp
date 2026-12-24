@@ -25,7 +25,6 @@ import algebra;
 import context;
 import engcontrol;
 import image;
-import log;
 import program;
 import pipeline;
 import vkresources;
@@ -576,9 +575,8 @@ private:
 
         {
             const auto err = vkAllocateDescriptorSets( Context::instance().device(), &texallocInfo, &_fontDescSet );
-            if ( err != VK_SUCCESS ) {
-                log::fatal( "error while allocating descriptorSets {}", string_VkResult( err ) );
-            }
+            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to allocate font descriptor set with code {}!",
+                                                                   string_VkResult( err ) ) );
         }
 
         const auto textureImageDescInfo = VkDescriptorImageInfo{

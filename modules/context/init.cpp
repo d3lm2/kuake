@@ -12,7 +12,7 @@ module;
 module context : init;
 
 import : context;
-import log;
+import common;
 
 namespace tire {
 
@@ -28,7 +28,7 @@ auto Context::memoryRequirements( uint32_t typeFilter, VkMemoryPropertyFlags pro
         }
     }
 
-    log::fatal( "failed to find suitable memory type!" );
+    exception::assert( false, "failed to find suitable memory type!" );
 
     return std::nullopt;
 }

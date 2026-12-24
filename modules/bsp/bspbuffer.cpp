@@ -5,6 +5,7 @@ module;
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <format>
 #include <span>
 #include <utility>
 #include <vector>
@@ -18,8 +19,8 @@ export module bsp : bspbuffer;
 
 import : bspdef;
 
+import common;
 import context;
-import log;
 
 namespace tire {
 
@@ -158,11 +159,11 @@ private:
             .usage = VMA_MEMORY_USAGE_CPU_ONLY,
         };
 
-        const auto stagingResult = vmaCreateBuffer( allocator, &stagingBufferInfo, &stagingAllocInfo, &_stagingBuffer,
-                                                    &_stagingAllocation, nullptr );
-
-        if ( stagingResult != VK_SUCCESS ) {
-            log::fatal( "BspBuffer staging buffer creation failed: {}", string_VkResult( stagingResult ) );
+        {
+            const auto err = vmaCreateBuffer( allocator, &stagingBufferInfo, &stagingAllocInfo, &_stagingBuffer,
+                                              &_stagingAllocation, nullptr );
+            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create staging buffer with code {}!",
+                                                                   string_VkResult( err ) ) );
         }
 
         auto stagingMappedInfo = VmaAllocationInfo{};
@@ -186,11 +187,11 @@ private:
             .usage = VMA_MEMORY_USAGE_GPU_ONLY,
         };
 
-        const auto deviceResult = vmaCreateBuffer( allocator, &deviceBufferInfo, &deviceAllocInfo, &_deviceBuffer,
-                                                   &_deviceAllocation, nullptr );
-
-        if ( deviceResult != VK_SUCCESS ) {
-            log::fatal( "BspBuffer device buffer creation failed: {}", string_VkResult( deviceResult ) );
+        {
+            const auto err = vmaCreateBuffer( allocator, &deviceBufferInfo, &deviceAllocInfo, &_deviceBuffer,
+                                              &_deviceAllocation, nullptr );
+            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create device buffer with code {}!",
+                                                                   string_VkResult( err ) ) );
         }
 
         // Blocking copy: the scope waits on its fence before returning, so the

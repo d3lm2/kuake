@@ -105,11 +105,9 @@ protected:
         }
 
         //
-        if ( !presentSupport ) {
-            log::fatal(
-                "queue with VK_QUEUE_GRAPHICS_BIT not support present! Maybe check "
-                "another queue family?" );
-        }
+        exception::assert( ( presentSupport != VK_FALSE ),
+                           "queue with VK_QUEUE_GRAPHICS_BIT not support present! Maybe check "
+                           "another queue family?" );
 
         // Physical device surface capabilities
         {

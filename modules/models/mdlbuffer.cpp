@@ -5,6 +5,7 @@ module;
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <format>
 #include <utility>
 #include <vector>
 #include <ranges>
@@ -17,6 +18,7 @@ module;
 export module models : mdlbuffer;
 
 import algebra;
+import common;
 import context;
 import log;
 
@@ -192,11 +194,11 @@ private:
             .usage = VMA_MEMORY_USAGE_CPU_ONLY,
         };
 
-        const auto stagingResult = vmaCreateBuffer( allocator, &stagingBufferInfo, &stagingAllocInfo, &_stagingBuffer,
-                                                    &_stagingAllocation, nullptr );
-
-        if ( stagingResult != VK_SUCCESS ) {
-            log::fatal( "MdlBuffer staging buffer creation failed: {}", string_VkResult( stagingResult ) );
+        {
+            const auto err = vmaCreateBuffer( allocator, &stagingBufferInfo, &stagingAllocInfo, &_stagingBuffer,
+                                              &_stagingAllocation, nullptr );
+            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create staging buffer with code {}!",
+                                                                   string_VkResult( err ) ) );
         }
 
         auto stagingMappedInfo = VmaAllocationInfo{};
@@ -216,11 +218,11 @@ private:
             .usage = VMA_MEMORY_USAGE_GPU_ONLY,
         };
 
-        const auto deviceResult = vmaCreateBuffer( allocator, &deviceBufferInfo, &deviceAllocInfo, &_deviceBuffer,
-                                                   &_deviceAllocation, nullptr );
-
-        if ( deviceResult != VK_SUCCESS ) {
-            log::fatal( "MdlBuffer device buffer creation failed: {}", string_VkResult( deviceResult ) );
+        {
+            const auto err = vmaCreateBuffer( allocator, &deviceBufferInfo, &deviceAllocInfo, &_deviceBuffer,
+                                              &_deviceAllocation, nullptr );
+            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create device buffer with code {}!",
+                                                                   string_VkResult( err ) ) );
         }
 
         return stagingMappedInfo.pMappedData;
@@ -265,10 +267,10 @@ private:
                 for ( size_t corner{ 0 }; corner < 3; ++corner ) {
                     const auto vertexIndex = static_cast<size_t>( triangle._vertex[corner] );
 
-                    if ( vertexIndex >= numVerts ) {
-                        log::fatal( "MdlBuffer triangle {} corner {} vertex index {} out of range, numVerts is {}",
-                                    triIndex, corner, vertexIndex, numVerts );
-                    }
+                    exception::assert(
+                        vertexIndex < numVerts,
+                        std::format( "triangle {} corner {} vertex index {} out of range, numVerts is {}", triIndex,
+                                     corner, vertexIndex, numVerts ) );
 
                     const auto& packed = pose._verts[vertexIndex];
 
@@ -324,10 +326,9 @@ private:
             for ( size_t corner{ 0 }; corner < 3; ++corner ) {
                 const auto vertexIndex = static_cast<size_t>( triangle._vertex[corner] );
 
-                if ( vertexIndex >= numVerts ) {
-                    log::fatal( "MdlBuffer triangle {} corner {} vertex index {} out of range, numVerts is {}",
-                                triIndex, corner, vertexIndex, numVerts );
-                }
+                exception::assert( vertexIndex < numVerts,
+                                   std::format( "triangle {} corner {} vertex index {} out of range, numVerts is {}",
+                                                triIndex, corner, vertexIndex, numVerts ) );
 
                 auto texCoord = texCoords[vertexIndex];
 

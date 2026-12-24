@@ -16,7 +16,6 @@ export module pipeline : pipelineforwardlight;
 
 import common;
 import context;
-import log;
 import program;
 
 import : pipeline;
@@ -333,9 +332,9 @@ public:
     // writes exactly once on the first frame before the first submit - safe
     // with any number of frames in flight.
     auto updateLights( const void* data, const size_t size ) -> void override {
-        if ( size > d_lightsUboBytes ) {
-            log::fatal( "lights data block of {} bytes exceeds the lights UBO size {}", size, d_lightsUboBytes );
-        }
+        exception::assert( size <= d_lightsUboBytes,
+                           std::format( "lights data block of {} bytes exceeds the lights UBO size {}", size,
+                                        d_lightsUboBytes ) );
 
         if ( std::memcmp( _lightsMapped, data, size ) == 0 ) {
             return;

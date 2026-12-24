@@ -3,7 +3,6 @@ module;
 #include <print>
 #include <format>
 #include <source_location>
-#include <exception>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -62,7 +61,7 @@ struct SourceFormat {
 template <typename... Ts>
 using SourceFormatOf = SourceFormat<std::type_identity_t<Ts>...>;
 
-enum class Level { INFO, NOTICE, DEBUG, WARNING, ERROR, FATAL };
+enum class Level { INFO, NOTICE, DEBUG, WARNING, ERROR };
 
 constexpr auto preambleColored( Level level ) -> std::string_view {
     switch ( level ) {
@@ -80,9 +79,6 @@ constexpr auto preambleColored( Level level ) -> std::string_view {
         }
         case Level::ERROR: {
             return "\033[3;31m[error] \033[0m\t";
-        }
-        case Level::FATAL: {
-            return "\033[3;31m[fatal] \033[0m\t";
         }
     }
     std::unreachable();
@@ -105,9 +101,6 @@ constexpr auto preambleClean( Level level ) -> std::string_view {
         case Level::ERROR: {
             return "[error] \t";
         }
-        case Level::FATAL: {
-            return "[fatal] \t";
-        }
     }
     std::unreachable();
 }
@@ -128,9 +121,6 @@ constexpr auto toLogLevel( Level level ) -> LogLevel {
             return LogLevel::WARN;
         }
         case Level::ERROR: {
-            return LogLevel::ERROR;
-        }
-        case Level::FATAL: {
             return LogLevel::ERROR;
         }
     }
@@ -213,18 +203,6 @@ auto error( SourceFormatOf<Ts...> msg, Ts&&... args ) -> void {
     if constexpr ( enable ) {
         write( Level::ERROR, msg, std::forward<Ts>( args )... );
     }
-}
-
-export template <bool enable = true, typename... Ts>
-auto fatal( SourceFormatOf<Ts...> msg, Ts&&... args ) -> void {
-    if constexpr ( enable ) {
-        write( Level::FATAL, msg, std::forward<Ts>( args )... );
-    }
-
-    Logger::instance().flushAndStop();
-
-    // Terminates the program after the log flush.
-    std::terminate();
 }
 
 export template <bool enable = true>

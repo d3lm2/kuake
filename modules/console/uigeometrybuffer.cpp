@@ -5,6 +5,7 @@ module;
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <format>
 #include <utility>
 
 #include <vulkan/vulkan.h>
@@ -15,8 +16,8 @@ module;
 
 export module console : uigeometrybuffer;
 
+import common;
 import context;
-import log;
 
 import : label;
 import : billboard;
@@ -55,11 +56,11 @@ export struct UiGeometryBuffer final {
             .usage = VMA_MEMORY_USAGE_CPU_ONLY,
         };
 
-        const auto stagingResult = vmaCreateBuffer( allocator, &stagingBufferInfo, &stagingAllocInfo, &_stagingBuffer,
-                                                    &_stagingAllocation, nullptr );
-
-        if ( stagingResult != VK_SUCCESS ) {
-            log::fatal( "UiGeometryBuffer staging buffer creation failed: {}", string_VkResult( stagingResult ) );
+        {
+            const auto err = vmaCreateBuffer( allocator, &stagingBufferInfo, &stagingAllocInfo, &_stagingBuffer,
+                                              &_stagingAllocation, nullptr );
+            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create staging buffer with code {}!",
+                                                                   string_VkResult( err ) ) );
         }
 
         auto stagingMappedInfo = VmaAllocationInfo{};
@@ -79,11 +80,11 @@ export struct UiGeometryBuffer final {
             .usage = VMA_MEMORY_USAGE_GPU_ONLY,
         };
 
-        const auto deviceResult = vmaCreateBuffer( allocator, &deviceBufferInfo, &deviceAllocInfo, &_deviceBuffer,
-                                                   &_deviceAllocation, nullptr );
-
-        if ( deviceResult != VK_SUCCESS ) {
-            log::fatal( "UiGeometryBuffer device buffer creation failed: {}", string_VkResult( deviceResult ) );
+        {
+            const auto err = vmaCreateBuffer( allocator, &deviceBufferInfo, &deviceAllocInfo, &_deviceBuffer,
+                                              &_deviceAllocation, nullptr );
+            exception::assert( ( err == VK_SUCCESS ), std::format( "failed to create device buffer with code {}!",
+                                                                   string_VkResult( err ) ) );
         }
     }
 
@@ -137,10 +138,9 @@ export struct UiGeometryBuffer final {
         const auto maxVerticesCount = _quadsCapacity * d_verticesPerQuad;
         const auto itemVerticesCount = item.lettersCount() * d_verticesPerQuad;
 
-        if ( _verticesCount + itemVerticesCount > maxVerticesCount ) {
-            log::fatal( "UiGeometryBuffer overflow: vertices {}, incoming vertices {}, max vertices {}",
-                          _verticesCount, itemVerticesCount, maxVerticesCount );
-        }
+        exception::assert( _verticesCount + itemVerticesCount <= maxVerticesCount,
+                           std::format( "vertex buffer overflow: vertices {}, incoming vertices {}, max vertices {}",
+                                        _verticesCount, itemVerticesCount, maxVerticesCount ) );
 
         const auto vOffset = _verticesCount * 3 * sizeof( float );
         const auto tOffset = _verticesSectionSize + _verticesCount * 2 * sizeof( float );

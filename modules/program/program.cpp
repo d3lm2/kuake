@@ -18,6 +18,7 @@ module;
 
 export module program : program;
 
+import common;
 import context;
 import log;
 
@@ -74,7 +75,8 @@ export struct Program final {
                 const auto bytecode = compile( s, text );
 
                 if ( !bytecode.has_value() ) {
-                    log::fatal( "Compilation failed!" );
+                    endCompile();
+                    exception::assert( bytecode.has_value(), "Compilation failed!" );
                 }
 
                 push( stage, bytecode.value() );
@@ -82,7 +84,7 @@ export struct Program final {
 
             endCompile();
         } else {
-            log::fatal( "Unknown program source type!" );
+            exception::assert( false, "Unknown program source type!" );
         }
     };
 

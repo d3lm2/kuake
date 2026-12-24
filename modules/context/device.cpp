@@ -118,9 +118,7 @@ void VKDevice::collectPhysicalDevices() {
                            std::format( "failed to enumerate physical devices with code {}!", string_VkResult( err ) ) );
     }
 
-    if ( devCount == 0 ) {
-        log::fatal( "no vulkan physical devices in system" );
-    }
+    exception::assert( devCount != 0, "no vulkan physical devices in system" );
 
     std::vector<VkPhysicalDevice> physicalDevices{};
     physicalDevices.resize( devCount );
@@ -234,11 +232,8 @@ auto VKDevice::pickDevice( const std::vector<PhysicalDevice>& physDevList ) -> s
 auto VKDevice::createDevice() -> void {
     {
         const auto d = pickDevice( _physicalDevices );
-        if ( !d ) {
-            log::fatal( "no suitable vulkan devices found!" );
-        } else {
-            _pickedPhysicalDeviceId = d.value();
-        }
+        exception::assert( d.has_value(), "no suitable vulkan devices found!" );
+        _pickedPhysicalDeviceId = d.value();
     }
 
     // Base class member.
@@ -258,11 +253,9 @@ auto VKDevice::createDevice() -> void {
         ++i;
     }
 
-    if ( graphicsFamilyQueueId_ == UINT32_MAX ) {
-        log::fatal(
-            "failed to get device with queue family that "
-            "VK_QUEUE_GRAPHICS_BIT" );
-    }
+    exception::assert( graphicsFamilyQueueId_ != UINT32_MAX,
+                       "failed to get device with queue family that "
+                       "VK_QUEUE_GRAPHICS_BIT" );
 
     // NOTE: just an assumption!
     presentSupportQueueId_ = graphicsFamilyQueueId_;

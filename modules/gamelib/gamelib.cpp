@@ -8,6 +8,7 @@ module;
 #include <cstdlib>
 #include <cstring>
 #include <expected>
+#include <format>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -99,7 +100,7 @@ public:
         try {
             _progData = std::make_shared<ProgData>( std::move( progsBytes ) );
         } catch ( const exception::bad_value& e ) {
-            log::fatal( "bad value exception caught, message:\n{}", e.what() );
+            exception::assert( false, std::format( "bad value exception caught, message:\n{}", e.what() ) );
         }
 
         _vm._progData = _progData;
