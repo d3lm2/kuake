@@ -16,6 +16,13 @@ export enum class ErrCode {
     RESOURCE
 };
 
+export struct fatal final : std::runtime_error {
+    fatal( std::string msg )
+        : std::runtime_error{ msg } {
+        //
+    }
+};
+
 export struct bad_value final : std::runtime_error {
     bad_value( std::string msg, ErrCode code )
         : std::runtime_error{ msg }

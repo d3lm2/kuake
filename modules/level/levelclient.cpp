@@ -93,11 +93,20 @@ export struct LevelClient final : Level {
         try {
             loadMapBsp( levelName );
         } catch ( const exception::bad_value& e ) {
+            log::error( "load map exception:\n{}", e.what() );
+
             // TODO: We can handle this, right?
-            log::fatal( "bad value exception caught, message:\n{}", e.what() );
+            throw exception::fatal{ "terminate" };
         }
 
-        buildLevelGraph();
+        try {
+            buildLevelGraph();
+        } catch ( const exception::bad_value& e ) {
+            // And this we can not handle.
+            log::error( "can't build level graph, message:\n{}", e.what() );
+
+            throw exception::fatal{ "terminate" };
+        }
     }
 
     // Drop the level graph and the parsed bsp map data.
