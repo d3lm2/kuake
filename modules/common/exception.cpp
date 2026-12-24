@@ -42,7 +42,9 @@ private:
 };
 
 template <typename F>
-concept MessageFactory = std::invocable<F> && std::convertible_to<std::invoke_result_t<F>, std::string>;
+concept MessageFactory = std::invocable<F> && ( std::convertible_to<std::invoke_result_t<F>, std::string> ||
+                                                std::convertible_to<std::invoke_result_t<F>, std::string_view> );
+;
 
 template <MessageFactory FUNC>
 export auto require( bool condition, FUNC&& func, exception::ErrCode code = exception::ErrCode::UNDEIFNED ) -> void {
