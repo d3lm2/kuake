@@ -7,32 +7,23 @@ export module common : exception;
 
 namespace tire::exception {
 
-export struct bad_quake_resource final : std::runtime_error {
-    bad_quake_resource( std::string msg )
-        : std::runtime_error{ msg } {
-        //
-    }
-};
-
-export struct bad_network final : std::runtime_error {
-    bad_network( std::string msg )
-        : std::runtime_error{ msg } {
-        //
-    }
-};
-
-export struct bad_render final : std::runtime_error {
-    bad_render( std::string msg )
-        : std::runtime_error{ msg } {
-        //
-    }
+export enum class ErrCode {
+    //
+    UNDEIFNED,
+    COMMON,
+    RENDER,
+    NETWORK,
+    RESOURCE
 };
 
 export struct bad_value final : std::runtime_error {
-    bad_value( std::string msg )
-        : std::runtime_error{ msg } {
+    bad_value(  std::string msg,ErrCode code )
+        : std::runtime_error{ msg }
+        , _code{ code } {
         //
     }
+
+    ErrCode _code{ ErrCode::UNDEIFNED };
 };
 
 }  // namespace tire::exception
